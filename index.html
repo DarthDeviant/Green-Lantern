@@ -7,12 +7,12 @@
     <title>Green Lantern Corps — Sector 2814</title>
     <meta
       name="description"
-      content="Wear a virtual power ring and forge twelve 3D constructs with your hands. Camera processing stays on your device."
+      content="Wear a virtual power ring and forge eighteen 3D constructs with your hands. Camera processing stays on your device."
     />
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" as="image" href="./assets/sector.png" />
     <link rel="preload" as="image" href="./assets/hero.png" />
-    <link rel="stylesheet" href="./style.css?v=16" />
+    <link rel="stylesheet" href="./style.css?v=17" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -98,6 +98,41 @@
           >
             <svg><use href="#mute" /></svg>
           </button>
+          <div id="graphics">
+            <button
+              class="round"
+              id="gear"
+              title="Settings"
+              aria-label="Settings"
+              aria-expanded="false"
+              aria-controls="quality"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="m9.7 2-.5 2.2-1.9 1.1-2.2-.6L2.8 8.6l1.7 1.6v3.6l-1.7 1.6 2.3 3.9 2.2-.6 1.9 1.1.5 2.2h4.6l.5-2.2 1.9-1.1 2.2.6 2.3-3.9-1.7-1.6v-3.6l1.7-1.6-2.3-3.9-2.2.6-1.9-1.1-.5-2.2Z"
+                />
+                <circle cx="12" cy="12" r="3.6" />
+              </svg>
+            </button>
+            <div id="quality" hidden role="group" aria-labelledby="quality-title">
+              <div class="eyebrow" id="quality-title">Graphics</div>
+              <label>
+                <input type="radio" name="graphics" value="optimised" checked />
+                <span>Optimised<small>Pre-rendered ring angles for faster response.</small></span>
+              </label>
+              <label>
+                <input type="radio" name="graphics" value="fidelity" />
+                <span
+                  >Fidelity<small
+                    >Live 3D reflections and sharper constructs. Uses more GPU power.</small
+                  ></span
+                >
+              </label>
+              <div role="status" hidden id="graphics-note">
+                Live 3D unavailable. Using pre-rendered ring views.
+              </div>
+            </div>
+          </div>
           <button class="round" id="about" title="How it works" aria-label="How it works">
             <svg><use href="#help" /></svg>
           </button>
@@ -262,6 +297,10 @@
           <div class="dock-caption">
             <span id="dock-tip" role="status">Slide the ring right to connect</span
             ><button id="undock" hidden>Disconnect</button>
+            <button id="quick-charge" title="Charge without speaking the oath">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-12h-7Z" /></svg>
+              <span>Charge ring</span>
+            </button>
           </div>
         </div>
         <section id="oath" aria-label="Green Lantern oath">
@@ -294,6 +333,6 @@
       <div id="details"></div>
       <button class="pill primary" id="ok">Got it</button>
     </dialog>
-    <script type="module" src="./app.js?v=16"></script>
+    <script type="module" src="./app.js?v=17"></script>
   </body>
 </html>

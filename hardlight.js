@@ -99,6 +99,16 @@ void main(){
     color+=vec3(.59,1.,.76)*front;
     a=mix(a,.96,front);
  }
+ // A bright filament grows through the translucent 2011 projections.
+ if(variant==2.){
+    float current=sin(27.*(uv.y+.38*uv.x)+8.*wave+3.*ch-clock*2.4);
+    float filament=pow(max(current,0.),14.)*smoothstep(.38,.71,t);
+    float lum=color.g;
+    color=vec3(.014*lum,lum*.96,lum*.21)+vec3(.23,.28,.025)*filament
+          +vec3(.34,.26,.21)*pow(max(lum-.54,0.),2.)
+          +vec3(.15,.39,.01)*(shell*.56+fresnel*.66+front);
+    a*=.86+.13*fresnel;
+ }
  // A moving boundary in the existing volume brings out gold filaments
  // first. Remap the radiance so the panes and bright edges keep their depth.
  if(corruption>0.){
@@ -839,9 +849,337 @@ function drill(g) {
   g.rotation.z = -0.68;
 }
 
-const build = [hand, horn, cube, mitts, claw, muzzle, shield, blade, hammer, lance, band, drill];
+// Hal's 2011 projections. Keep the ring attachment in root space so
+// wheels, the rotating orb and the aircraft can move independently of it.
+function axle(parent, x, y, z, radius, depth, m = green) {
+  const wheel = group(parent, x, y, z);
+  wheel.rotation.x = pi / 2;
+  add(wheel, new T.CylinderGeometry(radius, radius, depth, 36), m);
+  return wheel;
+}
+
+function hotRod(root) {
+  const car = group(root, 0, -0.015);
+  car.rotation.set(0.32, 0.59, -0.06);
+  box(car, 0, -0.14, 0, 1.48, 0.128, 0.5, 0.06);
+  box(car, -0.39, 0.03, 0, 0.68, 0.33, 0.424, 0.088);
+  box(car, 0.3, 0.043, 0, 0.78, 0.415, 0.572, 0.117);
+  box(car, 0.356, 0.289, 0, 0.536, 0.273, 0.49, 0.094, glass);
+  box(car, 0.37, 0.436, 0, 0.585, 0.058, 0.522, 0.028, rim);
+  box(car, -0.736, -0.022, 0, 0.065, 0.418, 0.414, 0.032, rim);
+  for (let i = -5; i <= 5; i++) box(car, -0.777, -0.016, i * 0.031, 0.02, 0.346, 0.014, 0.006);
+  const wheels = [];
+  for (const s of [-1, 1]) {
+    const z = s * 0.236;
+    tube(
+      car,
+      [
+        [0.015, 0.16, z],
+        [0.13, 0.42, z],
+        [0.603, 0.42, z],
+        [0.686, 0.14, z],
+      ],
+      0.026,
+    );
+    box(car, 0.364, 0.304, z, 0.033, 0.238, 0.042, 0.01);
+    box(car, 0.379, 0.077, s * 0.288, 0.39, 0.213, 0.026, 0.012, rim);
+    box(car, 0.495, 0.124, s * 0.311, 0.085, 0.019, 0.026, 0.008);
+    oval(car, -0.641, 0.133, s * 0.27, 0.087, 0.074, 0.071, rim);
+    // Side exhaust headers sweep back into a single collector.
+    for (let j = 0; j < 4; j++) {
+      const x = -0.39 + j * 0.075;
+      tube(
+        car,
+        [
+          [x, 0.109, z * 0.85],
+          [x, 0.082, s * 0.273],
+          [x + 0.061, -0.089, s * 0.307],
+          [x + 0.164, -0.129, s * 0.309],
+        ],
+        0.021,
+        rim,
+      );
+    }
+    tube(
+      car,
+      [
+        [-0.23, -0.128, s * 0.307],
+        [0.03, -0.128, s * 0.315],
+        [0.259, -0.11, s * 0.36],
+      ],
+      0.037,
+    );
+    for (const [x, r] of [
+      [-0.554, 0.214],
+      [0.523, 0.284],
+    ]) {
+      const wheel = axle(car, x, r - 0.413, s * 0.36, r, 0.182);
+      const hub = group(wheel, 0, s * 0.096, 0);
+      circle(hub, 0, r * 0.81, 0.028, green);
+      circle(hub, s * 0.012, r * 0.646, 0.012, rim);
+      add(hub, new T.CylinderGeometry(0.065, 0.065, 0.064, 24), rim);
+      for (let i = 0; i < 5; i++) {
+        const spoke = group(hub);
+        spoke.rotation.y = (i * tau) / 5;
+        box(spoke, r * 0.33, s * 0.012, 0, r * 0.61, 0.027, 0.037, 0.011, rim);
+      }
+      wheels.push(hub);
+    }
+  }
+  root.userData.animate = (t) => {
+    for (const wheel of wheels) wheel.rotation.y = -t * 4;
+  };
+  // Supercharger intake.
+  box(car, -0.312, 0.233, 0, 0.245, 0.103, 0.24, 0.04);
+  for (let i = -1; i <= 1; i++) oval(car, -0.44, 0.24, i * 0.067, 0.022, 0.027, 0.026, rim);
+}
+
+function energyOrb(root) {
+  const core = group(root);
+  oval(core, 0, 0, 0, 0.365, 0.365, 0.365, rim);
+  oval(core, 0, 0, 0, 0.663, 0.663, 0.663, glass);
+  for (let i = 0; i < 13; i++) {
+    const filaments = group(core);
+    filaments.rotation.set(i * 2.4, i * 0.39, i * 0.81);
+    const r = 0.49 + (0.214 * (i % 4)) / 3;
+    tube(
+      filaments,
+      Array.from({ length: 24 }, (_, k) => {
+        const a = k * 0.269,
+          radial = r + 0.03 * Math.sin(a * 3 + i);
+        return [radial * Math.cos(a), radial * Math.sin(a), 0.12 * Math.cos(2 * a + i)];
+      }),
+      i % 3 === 0 ? 0.021 : 0.009,
+      i % 2 ? rim : green,
+    );
+  }
+  root.userData.animate = (t) => {
+    core.rotation.set(t * 0.36, t * 0.87, -t * 0.69);
+    core.scale.setScalar(1 + 0.038 * Math.sin(t * 4));
+  };
+}
+
+function trussBridge(root) {
+  const span = group(root, 0, 0.07);
+  span.rotation.set(0.255, 0.417, 0.022);
+  box(span, 0, -0.106, 0, 1.82, 0.091, 0.545, 0.02);
+  for (let i = -4; i <= 4; i++) box(span, i * 0.191, -0.055, 0, 0.106, 0.008, 0.018, 0.003, rim);
+  for (const s of [-1, 1]) {
+    const truss = group(span, 0, 0, s * 0.254);
+    box(truss, 0, -0.041, 0, 1.82, 0.053, 0.05, 0.009, rim);
+    box(truss, 0, 0.342, 0, 1.204, 0.06, 0.051, 0.009, rim);
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 0.3;
+      box(truss, x, 0.15, 0, 0.032, 0.394, 0.042, 0.005);
+      const brace = group(truss, x, 0.342);
+      box(brace, 0, 0, -s * 0.127, 0.031, 0.037, 0.254, 0.006);
+      if (i !== 0) {
+        const sign = Math.sign(i);
+        box(truss, x + sign * 0.15, 0.15, 0, 0.044, 0.49, 0.046, 0.006, rim).rotation.z = sign * 0.665;
+      }
+    }
+    for (const d of [-1, 1])
+      box(truss, 0.15 * d, 0.15, 0, 0.035, 0.49, 0.038, 0.006).rotation.z = d * 0.665;
+    const pier = group(span, s * 0.66, -0.154);
+    box(pier, 0, -0.034, 0, 0.234, 0.085, 0.566, 0.012, rim);
+    for (const side of [-1, 1])
+      add(pier, new T.CylinderGeometry(0.066, 0.088, 0.34, 12), green, 0, -0.238, side * 0.166);
+    box(pier, 0, -0.415, 0, 0.249, 0.072, 0.576, 0.01, rim);
+  }
+}
+
+function twinBlades(root) {
+  const pair = [];
+  for (const s of [-1, 1]) {
+    const sword = group(root, 0, 0, s * 0.084);
+    grip(sword, -0.44, 0.046);
+    bladeGeometry(sword, [
+      [-0.449, 0.094, 0.042],
+      [0.02, 0.066, 0.039],
+      [0.73, 0.038, 0.02],
+      [0.967, 0, 0],
+    ]);
+    for (const side of [-1, 1]) {
+      tube(
+        sword,
+        [
+          [side * 0.09, -0.44, 0],
+          [side * 0.066, 0.02, 0],
+          [side * 0.038, 0.73, 0],
+          [0, 0.96, 0],
+        ],
+        0.008,
+        rim,
+      );
+    }
+    tube(
+      sword,
+      [
+        [-0.24, -0.375, 0],
+        [-0.129, -0.441, 0],
+        [0, -0.457, 0],
+        [0.129, -0.441, 0],
+        [0.24, -0.375, 0],
+      ],
+      0.031,
+      rim,
+    );
+    oval(sword, 0, -0.452, 0, 0.072, 0.081, 0.067, rim);
+    pair.push(sword);
+  }
+  root.userData.animate = (t, power) =>
+    pair.forEach((s, i) => {
+      s.rotation.z = (i ? 1 : -1) * (0.74 + 0.061 * Math.sin(t * 1.88) + 0.51 * (1 - power));
+    });
+}
+function brickWall(root) {
+  const wall = group(root);
+  wall.rotation.set(0.137, -0.277, 0.02);
+  const rows = [];
+  for (let j = 0; j < 7; j++) {
+    const row = group(wall, 0, (j - 3) * 0.174);
+    const n = 5 + (j % 2);
+    let x = -0.886;
+    for (let i = 0; i < n; i++) {
+      const w = n === 6 && (i === 0 || i === 5) ? 0.1772 : 0.3544;
+      box(row, x + w * 0.5, 0, 0, w - 0.008, 0.168, 0.21, 0.014);
+      x += w;
+    }
+    rows.push(row);
+  }
+  root.userData.animate = (_, p) =>
+    rows.forEach((row, j) => {
+      const rise = Math.min(1, Math.max(0, (p - j * 0.082) * 3.24));
+      row.visible = rise > 0;
+      row.scale.y = rise;
+      row.position.y = (j - 3) * 0.174 - 0.087 * (1 - rise);
+    });
+}
+
+// Closed swept wings and stabilisers.
+function airfoil(parent, vertices, thickness) {
+  const geo = new T.BufferGeometry(),
+    xyz = [],
+    ids = [];
+  const n = vertices.length;
+  for (const s of [-1, 1]) for (const [x, y] of vertices) xyz.push(x, y, s * thickness);
+  for (let j = 1; j < n - 1; j++) ids.push(0, j, j + 1, n, n + j + 1, n + j);
+  for (let j = 0; j < n; j++) {
+    const k = (j + 1) % n;
+    ids.push(j, j + n, k, k, j + n, k + n);
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+  geo.setIndex(ids);
+  const solid = geo.toNonIndexed();
+  solid.computeVertexNormals();
+  add(parent, solid);
+}
+function twinJets(root) {
+  const planes = [];
+  for (const s of [-1, 1]) {
+    const jet = group(root, s * 0.405, 0);
+    jet.scale.setScalar(0.734);
+    spun(jet, [
+      [0, -0.607],
+      [0.082, -0.607],
+      [0.12, -0.223],
+      [0.098, 0.202],
+      [0.067, 0.45],
+      [0, 0.795],
+    ]);
+    oval(jet, 0, 0.21, 0.075, 0.075, 0.222, 0.092, rim);
+    for (const d of [-1, 1]) {
+      const wing = group(jet);
+      wing.scale.x = d;
+      airfoil(
+        wing,
+        [
+          [0.05, 0.35],
+          [0.052, -0.332],
+          [0.498, -0.432],
+          [0.51, -0.299],
+        ],
+        0.019,
+      );
+      airfoil(
+        wing,
+        [
+          [0.04, -0.371],
+          [0.04, -0.672],
+          [0.294, -0.707],
+          [0.273, -0.57],
+        ],
+        0.016,
+      );
+      const fin = group(wing, 0.088, 0, 0.058);
+      fin.rotation.y = -1.16;
+      airfoil(
+        fin,
+        [
+          [0, -0.23],
+          [0, -0.599],
+          [0.232, -0.666],
+          [0.234, -0.556],
+        ],
+        0.012,
+      );
+      const engine = group(wing, 0.111, -0.155);
+      spun(engine, [
+        [0, -0.48],
+        [0.062, -0.478],
+        [0.082, -0.32],
+        [0.071, 0.204],
+        [0.01, 0.36],
+      ]);
+      circle(engine, -0.469, 0.06, 0.013);
+      oval(engine, 0, -0.562, 0, 0.057, 0.18, 0.057, rim);
+      tube(
+        wing,
+        [
+          [0.057, 0.316, 0.027],
+          [0.223, 0.088, 0.027],
+          [0.498, -0.313, 0.027],
+        ],
+        0.009,
+        rim,
+      );
+    }
+    planes.push(jet);
+  }
+  root.userData.animate = (t, p) =>
+    planes.forEach((jet, i) => {
+      const s = i ? 1 : -1;
+      jet.rotation.set(-0.28, s * (0.24 + 0.13 * Math.sin(t * 1.4)), -s * (0.375 + 0.07 * Math.sin(t)));
+      jet.position.x = s * (0.25 + 0.214 * p);
+      jet.position.y = 0.04 * Math.sin(1.66 * t + i * pi);
+    });
+}
+
+const build = [
+  hand,
+  horn,
+  cube,
+  mitts,
+  claw,
+  muzzle,
+  shield,
+  blade,
+  hammer,
+  lance,
+  band,
+  drill,
+  hotRod,
+  energyOrb,
+  trussBridge,
+  twinBlades,
+  brickWall,
+  twinJets,
+];
 // Grip attachment points in each mesh's local space.
-const anchor = [-0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83];
+const anchor = [
+  -0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83, -0.48, -0.72, -0.46,
+  -0.68, -0.6, -0.64,
+];
 
 export function initConstructs() {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -877,13 +1215,14 @@ export function initConstructs() {
     shared.fill.value = power;
     shared.release.value = fade;
     shared.flexion.value = 0;
-    shared.variant.value = i === 2 || i === 6 ? 1 : 0;
+    shared.variant.value = i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
     const o = cache[i];
     o.rotation.set(
       0.052 * Math.sin(time * 1.4),
       yaw * 0.6 + Math.sin(time * 1.12) * 0.167 + 0.4 * (1 - power),
       0.029 * Math.sin(time * 1.5),
     );
+    o.children[0].userData.animate?.(time, power);
     if (bit) bit.rotation.y = time * 7;
     for (const jaw of jaws) jaw.rotation.x = -0.121 + 0.125 * Math.sin(time * 3.2);
     if (canvas.width !== size || canvas.height !== size) renderer.setSize(size, size, false);
@@ -902,8 +1241,8 @@ export function initConstructs() {
   // lighting, seams and materialization wave in the mesh's local space.
   const wearCamera = camera.clone();
   const wearScenes = {};
-  function wear(parts, w, h, time, power, fade) {
-    const ratio = Math.min(1.35, 1100 / Math.max(w, h));
+  function wear(parts, w, h, time, power, fade, fidelity = false) {
+    const ratio = fidelity ? Math.min(2, 2048 / Math.max(w, h)) : Math.min(1.35, 1100 / Math.max(w, h));
     const W = Math.round(w * ratio),
       H = Math.round(h * ratio);
     if (canvas.width !== W || canvas.height !== H) renderer.setSize(W, H, false);

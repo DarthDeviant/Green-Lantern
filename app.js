@@ -1,8 +1,8 @@
 import { sampleFace, fitFace } from './face.js?v=16';
-import { Station } from './charging.js?v=16';
+import { Station } from './charging.js?v=17';
 import { activateAudio, initialAccess, video as videoConstraints } from './access.js?v=16';
 import { Fracture } from './damage.js?v=16';
-import { Battery } from './battery.js?v=16';
+import { Battery } from './battery.js?v=17';
 import { createTracker } from './detection.js?v=16';
 import { HandFit, Snaps } from './fitting.js?v=16';
 import * as sound from './sound.js?v=16';
@@ -13,7 +13,8 @@ const action = new Interaction(),
   mic = new Megaphone();
 const snaps = new Snaps(),
   coverage = new Coverage();
-const barrier = () => (guy ? choice === 2 : choice === 0);
+const powerIndex = (i = choice) => [6, 0, 12][ringId] + i;
+const barrier = () => powerIndex() === 2 || powerIndex() === 6;
 let noteUntil = 0;
 const $ = (selector) => document.querySelector(selector);
 let inView = true;
@@ -30,6 +31,7 @@ const hint = $('.hint'),
 const sets = [
   ['Shield', 'Blade', 'Hammer', 'Lance', 'Band', 'Drill'],
   ['The Finger', 'Megaphone', 'Cube', 'Oven mitts', 'Claw', 'Muzzle'],
+  ['Hot rod', 'Energy orb', 'Bridge', 'Twin blades', 'Brick wall', 'Twin jets'],
 ];
 let ringId = 0,
   guy = false,
@@ -112,6 +114,35 @@ $('#audio').onclick = () => {
   if (powering && !sound.isMuted()) sound.energize(choice);
   reflectSound();
 };
+const graphics = $('#graphics'),
+  quality = $('#quality');
+let fidelity = false;
+try {
+  fidelity = localStorage.getItem('lantern-graphics') === 'fidelity';
+} catch {}
+if (fidelity) quality.querySelector('[value=fidelity]').checked = true;
+function menu(open) {
+  quality.hidden = !open;
+  $('#gear').setAttribute('aria-expanded', open);
+  if (open) {
+    panel(false);
+    quality.querySelector('input:checked').focus({ preventScroll: true });
+  }
+}
+$('#gear').onclick = () => menu(quality.hidden);
+for (const event of ['pointerdown', 'focusin'])
+  document.addEventListener(event, (e) => {
+    if (!quality.hidden && !graphics.contains(e.target)) menu(false);
+  });
+quality.onchange = (e) => {
+  fidelity = e.target.value === 'fidelity';
+  try {
+    localStorage.setItem('lantern-graphics', e.target.value);
+  } catch {}
+  lastRender = -Infinity;
+  lastView = '';
+  getFrames();
+};
 const cards = names.map((name, i) => {
   const el = document.createElement('button');
   el.className = 'choice';
@@ -121,7 +152,8 @@ const cards = names.map((name, i) => {
     (i + 1) +
     '</span><svg><use href="#tick"/></svg><span class="item"></span>' +
     name;
-  el.querySelector('.item').style.background = 'url(' + art[i + 6].src + ') center / contain no-repeat';
+  el.querySelector('.item').style.background =
+    'url(' + art[powerIndex(i)].src + ') center / contain no-repeat';
   el.onclick = () => select(i);
   $('.choices').append(el);
   return el;
@@ -135,7 +167,7 @@ function switchRing(next) {
   guy = next === 1;
   station.select(ringId, null);
   $('h1').textContent = guy ? 'In the blackest night' : 'In The brightest day';
-  names = sets[Number(guy)];
+  names = sets[ringId];
   $('#gardner').setAttribute('aria-pressed', guy);
   $('#emerald').setAttribute('aria-pressed', ringId === 0);
   $('#legacy').setAttribute('aria-pressed', ringId === 2);
@@ -152,14 +184,14 @@ function switchRing(next) {
   cards.forEach((card, i) => {
     card.lastChild.textContent = names[i];
     card.querySelector('.item').style.background =
-      'url(' + art[i + (guy ? 0 : 6)].src + ') center / contain no-repeat';
+      'url(' + art[powerIndex(i)].src + ') center / contain no-repeat';
   });
   selectVisuals();
   select(remembered[ringId]);
 }
 function prepare() {
   if (!projection) {
-    import('./hardlight.js?v=16')
+    import('./hardlight.js?v=17')
       .then((m) => {
         if (projection) return;
         projection = m.initConstructs();
@@ -243,7 +275,7 @@ function info(gestures) {
   $('#title').textContent = gestures ? 'Gesture guide' : 'How it works';
   $('#details').innerHTML = gestures
     ? '<p><strong>1. Wear the ring.</strong> Show the back of one open hand. Turn it over to see the underside of the ring. The ring will appear on your middle finger. Use Ring fit in the camera view to change fingers, size or position.</p><p><strong>2. Form a construct.</strong> Close that hand into a fist and hold it. Open it to release most constructs.</p><p><strong>3. Snap with either hand.</strong> Touch your thumb to your middle finger, then flick your middle finger into your palm. Keep both fingertips in view. Each snap selects the next construct.</p><p><strong>4. Expand your protection.</strong> Hold your fist closed for three seconds to grow Hal’s shield or Guy’s cube around you.</p><p><strong>5. Grab a construct.</strong> Keep the ring fist closed. Grip the floating blade or hammer with your other hand, then move that hand to wield it. Open it to release. Grab the band to wear it on that wrist.</p><p><strong>6. Wear both mitts.</strong> Hold a ring fist until the mitts form, then open both hands. Clench either fist to curl that mitt. Use Dismiss to remove the mitts or band.</p><p><strong>7. Speak through the megaphone.</strong> Hold your ring fist closed to broadcast. The mic is ready automatically when sound is on. Start at low volume or use headphones. Open your fist to stop broadcasting.</p><p><strong>8. Wear the muzzle.</strong> Select Guy’s muzzle and form it with a fist. Bring it up to your face or select Wear helmet. Open your hand once fitted. Dismiss removes it.</p><p>Lower both hands for a moment to change your ring hand.</p>'
-    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern. The two Hal rings share six constructs. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Slide your ring right into the lantern, then speak the oath when you see Listening. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. Both stop after this check. The mic starts automatically for the active megaphone and when you connect the ring. You can pause it on screen. Audio plays locally without recording. Stop the camera to end the session.</p>';
+    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern and six unique constructs. Use Settings to choose Optimised or Fidelity graphics. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Select Charge ring to recharge without a microphone, or slide the ring into the lantern and speak the oath when you see Listening. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. Both stop after this check. The mic starts automatically for the active megaphone and when you slide the ring into the lantern for the oath. You can pause it on screen. Audio plays locally without recording. Stop the camera to end the session.</p>';
   dialog.showModal();
 }
 $('#guide').onclick = () => info(true);
@@ -259,9 +291,10 @@ dialog.onclick = (e) => {
 };
 function fullscreen(value) {
   full = value;
-  if (value) $('.hud').append($('#audio'), $('#expand'));
+  menu(false);
+  if (value) $('.hud').append($('#audio'), graphics, $('#expand'));
   else {
-    $('#about').before($('#audio'));
+    $('#about').before($('#audio'), graphics);
     $('.tools').append($('#expand'));
   }
   stage.classList.toggle('expanded', value);
@@ -429,7 +462,10 @@ function showDemo() {
   targetY = demoY = guy
     ? [0.676, 0.565, 0.4, 0.64, 0.615, 0.605][choice]
     : [0.4, 0.614, 0.609, 0.618, 0.65, 0.59][choice];
-  if (guy && choice === 1 && width < 500) {
+  if (ringId === 2) {
+    targetX = demoX = 0.5;
+    targetY = demoY = [0.59, 0.65, 0.59, 0.66, 0.63, 0.64][choice];
+  } else if (guy && choice === 1 && width < 500) {
     targetX = demoX = 0.32;
     targetY = demoY = 0.51;
   } else if (!barrier()) {
@@ -460,6 +496,13 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onlostpointercapture = () => (holding = false);
 document.addEventListener('keydown', (e) => {
+  if (!quality.hidden) {
+    if (e.key === 'Escape') {
+      menu(false);
+      $('#gear').focus();
+    }
+    return;
+  }
   if (e.target.closest('#station') && e.key !== 'r') return;
   if (dialog.open || e.altKey || e.metaKey || e.ctrlKey) return;
   if (e.key === 'Escape' && !$('#settings').hidden) return panel(false);
@@ -633,7 +676,7 @@ async function readHands(time) {
     if (battery.locked || battery.docked) return;
     if (enabled && barrier() && result.ring && (pose?.closed || charge > 0))
       coverage.sample(image, result.ring[9], time);
-    if (!$('#settings').hidden || dialog.open) snaps.reset();
+    if (!quality.hidden || !$('#settings').hidden || dialog.open) snaps.reset();
     else if (snaps.update(result, time)) {
       select(choice + 1);
       noteUntil = performance.now() + 1040;
@@ -701,6 +744,9 @@ const visuals = ['hal', 'guy', 'legacy'].map((name, id) => ({ name, id, prefix: 
 let worn, posters, demoViews;
 function getFrames() {
   const item = visuals[ringId];
+  station.fidelity = fidelity;
+  $('#graphics-note').hidden = !fidelity || !item.done || !!frame;
+  if (fidelity) loadModel();
   if (mode === 'camera' || mode === 'loading') {
     worn = item.worn ??= picture((item.prefix || 'emerald-') + '360.webp?v=16');
   }
@@ -748,6 +794,7 @@ async function loadModel() {
   item.done = true;
   if (ringId !== which) return;
   frame = loaded;
+  $('#graphics-note').hidden = !fidelity || !!frame;
   station.select(ringId, frame?.model);
   loadingModel = false;
   lastView = '';
@@ -797,7 +844,15 @@ canvas.addEventListener(
   { passive: false },
 );
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('#station') || mode !== 'model' || dialog.open || e.ctrlKey || e.metaKey) return;
+  if (
+    e.target.closest('#station') ||
+    !quality.hidden ||
+    mode !== 'model' ||
+    dialog.open ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return;
   if (e.key.startsWith('Arrow')) e.preventDefault();
   if (e.key === 'ArrowUp') pitch3d -= 0.12;
   if (e.key === 'ArrowDown') pitch3d += 0.12;
@@ -823,13 +878,19 @@ function modelImage(fallback, ...settings) {
     return cached;
   } catch (e) {
     frame = null;
+    $('#graphics-note').hidden = !fidelity;
     viewHint();
-    return posters[fallback];
+    return posters[fallback] || posters[0];
   }
 }
 function drawModel(image, x, y, size) {
   if (image.width) ctx.drawImage(image, x - size * 0.5, y - size * 0.5, size, size);
 }
+const views = [
+  [-0.48, -0.56, -0.03, 0.29],
+  [-0.83, 0.52, -0.07, 0.13],
+  [-0.58, -0.55, 0, 0.09],
+];
 function showcase() {
   const compact = innerWidth <= 620 || height < 540;
   const d = Math.min(height * (compact ? 0.5 : 0.545), width * 0.78);
@@ -863,7 +924,8 @@ function showcase() {
   }
   const shiftX = ringId === 2 ? 0.046 : guy ? 0.005 : 0.04;
   const shiftY = ringId === 2 ? 0.084 : guy ? 0.049 : 0.08;
-  drawModel(posters[0], size * shiftX, size * shiftY, size);
+  const image = fidelity && frame ? modelImage(0, ...views[ringId], 1024) : posters[0];
+  drawModel(image, size * shiftX, size * shiftY, size);
   ctx.globalCompositeOperation = 'screen';
   const lx = (ringId === 2 ? -0.131 : guy ? 0.177 : -0.118) * size,
     ly = (ringId === 2 ? -0.074 : guy ? -0.145 : -0.041) * size;
@@ -886,7 +948,7 @@ function inspect() {
   const size = Math.min(height * 0.93, width * 1.09) * zoom;
   const angle = Math.abs(Math.atan2(Math.sin(yaw), Math.cos(yaw)));
   const fallback = angle < 0.28 ? 1 : angle < 0.86 ? 0 : angle < 2 ? 2 : 3;
-  const src = modelImage(fallback, pitch3d, yaw, 0, 0, drag ? 640 : 1024);
+  const src = modelImage(fallback, pitch3d, yaw, 0, 0, fidelity ? 1536 : drag ? 640 : 1024);
   drawModel(src, width / 2, height * 0.455, size);
   if ((battery.locked || gold) && Math.cos(yaw) * Math.cos(pitch3d) > 0.05) {
     const focal = ((ringId === 2 ? 14.22 : guy ? 13.43 : 12.55) / 42) * size;
@@ -939,7 +1001,7 @@ function wear(parts, seconds, build, fade) {
   if (!parts.length) return;
   const gpu = projection?.canvas;
   if (gpu) {
-    projection.wear(parts, width, height, seconds, build, fade);
+    projection.wear(parts, width, height, seconds, build, fade, fidelity);
     gpu.style.transform = 'scale(' + width / gpu.width + ',' + height / gpu.height + ')';
     gpu.style.maskImage = 'none';
     gpu.hidden = false;
@@ -962,7 +1024,7 @@ function wear(parts, seconds, build, fade) {
   }
 }
 function drawPower(p, seconds, span, turn, dx, dy) {
-  const index = choice + (guy ? 0 : 6);
+  const index = powerIndex();
   const formed = powering ? charge : transitionFrom;
   if (formed < 0.022) return;
   const fade = powering ? 0 : clamp(1 - charge / Math.max(0.001, transitionFrom));
@@ -1017,14 +1079,19 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     rotation = 0;
   }
   const gpu = projection?.canvas;
-  if (gpu && (lastChoice !== index || gpu.hidden || now - lastRender >= (bright > 0.01 ? 30 : 48))) {
+  if (
+    gpu &&
+    (lastChoice !== index || gpu.hidden || now - lastRender >= (fidelity ? 16 : bright > 0.01 ? 30 : 48))
+  ) {
     projection.render(
       index,
       seconds,
       build,
       fade,
       tool ? (placement.yaw ?? 0) : protect ? 0 : Math.sin(turn),
-      Math.min(512, Math.max(256, Math.ceil(span / 128) * 128)),
+      fidelity
+        ? clamp(Math.ceil((Math.max(side, span) * 1.75) / 128) * 128, 512, 1024)
+        : Math.min(512, Math.max(256, Math.ceil(span / 128) * 128)),
     );
     lastRender = now;
     lastChoice = index;
@@ -1042,12 +1109,20 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     [-0.215, 0.29],
     [-0.1, 0.39],
     [-0.261, 0.323],
+    [0, 0.24],
+    [0, 0.36],
+    [0, 0.23],
+    [0, 0.34],
+    [0, 0.3],
+    [0, 0.32],
   ];
   const { x: ax, y: ay } =
     tool && index === 10 ? { x: 0, y: 0 } : (gpu?.pivot ?? { x: tips[index][0], y: tips[index][1] });
   // The anchor is inside each grip. Include the part of the mesh
   // behind it so the visible gap stays similar across different shapes.
-  const overhang = [0.02, 0.06, 0, 0.04, 0.07, 0.03, 0, 0.11, 0.1, 0.1, 0.11, 0.07][index];
+  const overhang = [
+    0.02, 0.06, 0, 0.04, 0.07, 0.03, 0, 0.11, 0.1, 0.1, 0.11, 0.07, 0.05, 0.04, 0.05, 0.04, 0.04, 0.05,
+  ][index];
   const clearance = protect ? 0 : diameter * 0.97 + 6;
   if (camera && !protect && !tool) {
     // Reserve space for a visible gap as well as the projection.
@@ -1158,14 +1233,22 @@ function renderRing(p, seconds) {
   const demo = mode === 'demo';
   const col = demo ? 0 : ((p.column % 32) + 32) % 32;
   const row = demo ? 4 : p.row + 4;
-  const tilt = demo ? -0.12 : (row - 4) * 0.15;
-  const turn = demo ? Math.round((demoX - 0.5) * 9) / 12 : (col * Math.PI) / 16;
+  const live = fidelity && !!frame;
+  const limit = demo ? 0 : 0.6 - 0.34 * clamp(-p.face);
+  const tilt = demo ? -0.12 : live ? clamp(p.tilt, -limit, limit) : (row - 4) * 0.15;
+  const turn = live
+    ? demo
+      ? (demoX - 0.5) * 0.75
+      : p.turn
+    : demo
+      ? Math.round((demoX - 0.5) * 9) / 12
+      : (col * Math.PI) / 16;
   const size = demo ? clamp(p.size * 1.08, 88, 164) : (p.diameter * 42) / 20;
   const light = battery.locked
     ? blink()
     : Math.max(0.49 * gold, clamp((recoveredUntil - performance.now()) / 1100), clamp(charge * 5));
-  const baked = !demo && worn?.naturalWidth === 5120;
-  const readyDemo = demo && demoViews?.naturalWidth === 1728;
+  const baked = !live && !demo && worn?.naturalWidth === 5120;
+  const readyDemo = !live && demo && demoViews?.naturalWidth === 1728;
   const front = demo ? 1 : clamp((Math.cos(turn) - 0.08) / 0.52);
   const d = readyDemo || baked || frame ? (size * (ringId === 2 ? 15.22 : guy ? 14.43 : 13.55)) / 42 : 0;
   const dx = Math.sin(turn) * d * front,
@@ -1203,7 +1286,15 @@ function renderRing(p, seconds) {
     );
   } else if (frame || demo) {
     drawModel(
-      modelImage(1, tilt, turn, 0, !battery.locked && light > 0.5 ? 0.53 : 0.08, 192, true),
+      modelImage(
+        1,
+        tilt,
+        turn,
+        0,
+        live ? 0.08 + 0.45 * light : !battery.locked && light > 0.5 ? 0.53 : 0.08,
+        live ? clamp(Math.ceil(size / 64) * 128, 384, 896) : 192,
+        true,
+      ),
       0,
       0,
       size,
@@ -1255,7 +1346,7 @@ function tick(now) {
   battery.advance(Math.min(elapsed, 500));
   updateHue();
   if (powering && enabled && !document.hidden && (mode === 'camera' || mode === 'demo'))
-    battery.use(choice + (guy ? 0 : 6), elapsed);
+    battery.use(powerIndex(), elapsed);
   lastTime = now;
   if (!inView && (mode === 'idle' || mode === 'model' || battery.docked)) {
     requestAnimationFrame(tick);
@@ -1316,7 +1407,7 @@ function tick(now) {
   const demo = mode === 'demo';
   if (demo || mode === 'camera') {
     const auto = demo && previewEnd > now;
-    const index = choice + (guy ? 0 : 6);
+    const index = powerIndex();
     if (waitForRelease && (demo ? !holding : !pose?.closed)) waitForRelease = false;
     const closed =
       !document.hidden &&
@@ -1414,7 +1505,8 @@ function tick(now) {
       text = demo ? 'Swing or tap to smash' : 'Swing to smash · Open grip to release';
     if (usingTool && index === 11 && damage.hits.length)
       text = demo ? 'Aim or tap to repair' : 'Hold the drill tip over a crack';
-    if (battery.docked) text = 'Ring connected · Recite the oath below';
+    if (battery.docked)
+      text = battery.manual ? 'Ring charging…' : 'Ring connected · Recite the oath below';
     if (hint.textContent !== text) hint.textContent = text;
   }
   if (!usingTool) damage.clearTool();

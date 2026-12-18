@@ -1,6 +1,6 @@
 # Green Lantern Corps · Sector 2814
 
-Three virtual rings, three matching lanterns and twelve 3D constructs. The app runs as a static website. All fonts, artwork and tracking files are included.
+Three virtual rings, three matching lanterns and eighteen 3D constructs. The app runs as a static website. All fonts, artwork and tracking files are included.
 
 ## Run locally
 
@@ -11,6 +11,7 @@ On first launch the browser asks for camera and microphone access together. The 
 ## Controls
 
 - Select **Hal Jordan**, **Guy Gardner** or **2011** at the top, or press **R** to switch rings. Hal Jordan is the default. Each ring remembers its last selection during a session.
+- Open **Settings** with the gear in the toolbar or in fullscreen. **Optimised** is the default and uses pre-rendered ring angles with lighter 3D effects. **Fidelity** renders the ring in real time using the full model and studio lighting, increases construct resolution and renders the lantern live. This requires WebGL 2 and can slow down older devices. You can switch during a session. The browser remembers the setting.
 - **Try demo** starts a preview without camera permission. Move your mouse or drag on the viewer to position the ring. Press and hold to project, then release to dismiss the projection.
 - **Activate ring** opens the camera. Show one open hand first, with the fingers separated and the entire hand in view. Close your fist and hold for about two seconds to project the chosen construct. Open your hand to release most projections. The tools and wearables have their own controls below.
 - Select **Ring fit** in camera mode to choose a finger and adjust the diameter and position. Position runs from the base knuckle toward the first finger joint. Settings are saved in this browser. Reset restores the middle finger at 100% size and 47% position.
@@ -22,15 +23,15 @@ On first launch the browser asks for camera and microphone access together. The 
 
 ## Ring charge and the oath
 
-| Ring | Charging lantern | Constructs |
-| --- | --- | --- |
-| Hal Jordan | Original green glass lantern with brass trim | Hal Jordan |
-| Guy Gardner | Black ribbed glass and gold, with a recessed square socket | Guy Gardner |
-| 2011 | Sculpted alien lantern with a circular iris | Hal Jordan |
+| Ring | Charging lantern |
+| --- | --- |
+| Hal Jordan | Original green glass lantern with brass trim |
+| Guy Gardner | Black ribbed glass and gold, with a recessed square socket |
+| 2011 | Sculpted alien lantern with a circular iris |
 
 Guy’s lantern stays black and gold while you slide the ring. Docking starts a green and lime pulse inside the glass. The pulse fades on withdrawal. Reduced motion replaces the pulse with steady illumination. The effect runs in the charging scene. The GLB shows the unpowered state.
 
-Guy’s first completed oath starts a gradual shift from green to yellow. Gold particles appear first. The first and second charges cap the change at 12% and 30%. After the second charge, the original words dissolve line by line into the new oath for the third and later charges. Finish that oath to let the color shift all the way to yellow. A full change takes at least four minutes with Guy selected, the ring undocked and the page visible. Completed practice oaths count. Partial recitations and charges with the other rings do not count. Switching rings clears unfinished words and keeps the shared energy level.
+Guy’s first completed charge starts a gradual shift from green to yellow. Gold particles appear first. The first and second charges cap the change at 12% and 30%. After the second charge, the original words dissolve line by line into the new oath for the third and later charges. Complete the third charge to let the color shift all the way to yellow. A full change takes at least four minutes with Guy selected, the ring undocked and the page visible. Completed practice oaths count. Partial recitations and charges with the other rings do not count. Switching rings clears unfinished words and keeps the shared energy level.
 
 The charge count and color progression stay in this browser tab across refreshes when session storage is available. Open a fresh tab for a new run.
 
@@ -38,9 +39,11 @@ The ring starts at 100%. All three rings share one reserve while the page is ope
 
 When charge reaches zero, the lens light and warning blink, and the voice alert plays if sound is on. The lantern stays in the **Charge rings** section below the construct menu. Tap the warning to jump there, including from fullscreen. The ring body stays solid, including in the charger. With reduced motion enabled the warning and light stay steady.
 
-Drag the ring right into the lantern socket, tap the socket or focus the ring and press End. The camera can stay on. You can also use the charger without a camera. The microphone starts when the ring connects. At **Listening**, read the displayed oath aloud. The lantern lights up on contact, and words turn green as charge returns. Repeat from the underlined word if the highlight stalls. Disconnect or drag the ring back to pause, then reconnect to continue. After the last word, the mic closes and the ring returns to 100%. The ring glows as it slides out of the socket automatically. Select **Back to ring** and open your ring hand before forming a new construct.
+For a button recharge, select **Charge ring** below the lantern. It connects automatically and fills the reserve over 2.4 seconds without starting the mic. You can also press it during an oath to stop listening and finish the charge. Both methods count toward Guy’s color change. Disconnecting early keeps the energy already gained.
 
-You can top up before reaching zero or practice with a full ring. Using a construct during an interrupted top-up keeps the partial charge and starts a fresh oath next time. A depleted ring stays locked until you finish the oath.
+For a spoken recharge, drag the ring right into the lantern socket, tap the socket or focus the ring and press End. The camera can stay on. You can also use the charger without a camera. The microphone starts when the ring connects. At **Listening**, read the displayed oath aloud. The lantern lights up on contact, and words turn green as charge returns. Repeat from the underlined word if the highlight stalls. Disconnect or drag the ring back to pause, then reconnect to continue. After the last word, the mic closes and the ring returns to 100%. The ring glows as it slides out of the socket automatically. Select **Back to ring** and open your ring hand before forming a new construct.
+
+You can top up before reaching zero or practice with a full ring. Using a construct during an interrupted top-up keeps the partial charge and starts a fresh oath next time. A depleted ring stays locked until you finish charging.
 
 The speech engine and English model start loading below 40% charge or when the ring connects, whichever comes first. Allow time for roughly 47 MB on first use. Recognition runs in this browser without a speech service. No microphone audio is stored or uploaded. An up-to-date browser with microphone access and WebAssembly is required.
 
@@ -60,14 +63,14 @@ Grab Hal’s hammer and swing it to the edge of the viewer or bring it to a shar
 
 ## 3D constructs
 
-| Key | Hal Jordan | Guy Gardner |
-| --- | --- | --- |
-| 1 | Shield | The Finger |
-| 2 | Blade | Megaphone |
-| 3 | Hammer | Cube |
-| 4 | Lance | Oven mitts |
-| 5 | Band | Claw |
-| 6 | Drill | Muzzle |
+| Key | Hal Jordan | Guy Gardner | 2011 |
+| --- | --- | --- | --- |
+| 1 | Shield | The Finger | Hot rod |
+| 2 | Blade | Megaphone | Energy orb |
+| 3 | Hammer | Cube | Bridge |
+| 4 | Lance | Oven mitts | Twin blades |
+| 5 | Band | Claw | Brick wall |
+| 6 | Drill | Muzzle | Twin jets |
 
 Constructs float a short distance from the ring. The shield and cube grow around the visible wearer. The app estimates the wearer’s outline locally with MediaPipe Selfie Segmenter and uses a frame-sized approximation when the outline is unavailable. A shader reveals the surface from the attachment point and dissolves it on release. The web app uses prerendered views while loading and on browsers without WebGL 2.
 
@@ -81,7 +84,7 @@ Constructs float a short distance from the ring. The shield and cube grow around
 - `app.js` handles the camera, demo, controls and canvas rendering.
 - `interaction.js` controls free-hand pickup, placement, release and the independent fit of each mitt. `megaphone.js` handles mic permission, audio processing and cleanup.
 - `detection.js` and `hand-worker.js` process one frame at a time. The tracker prefers hardware WebGL where supported and falls back to CPU inference. Browsers without worker support use the main thread. The camera sends the newest available frame when tracking is free and keeps each result paired with its source image. `fitting.js` handles hand selection, fit, smoothing and gesture recognition.
-- `hardlight.js` defines all twelve meshes and their shaders. `sound.js` mixes two short effects in `assets/` with a synthesized hum and release.
+- `hardlight.js` defines all eighteen constructs and their shaders. `sound.js` mixes two short effects in `assets/` with a synthesized hum and release.
 - `assets/` contains the 3D rings, fallback renders, construct thumbnails, logo and fonts.
 - `vision/` contains MediaPipe Tasks Vision 0.10.21 and the float16 Hand Landmarker model v1. The tracking runtime loads on camera use.
 
@@ -108,7 +111,7 @@ The charge and snap use short excerpts from the supplied Lanterns compilation ne
 
 Select the opening ring or the 3D button to view the model. Drag in either direction to rotate, use + and − to zoom, and use the reset arrow to return to a straight-on view. The arrow keys also rotate the model. Select Save GLB to download it or Done to return to the camera controls.
 
-The default model is `assets/Emerald.glb`. The second model, `assets/Gardner.glb`, uses layered translucent emerald rails, a recessed lens, textured silver shoulders and a polished bore. The 2011 ring is in `models/GildedEmerald.glb`. All three include physical materials, textures and normals at the standard glTF meter scale. `ring.js` applies the studio lighting and masks the back of the band against a finger-shaped depth surface. To limit camera lag, the live view uses 288 angles for each model in `assets/emerald-360.webp`, `assets/guy-360.webp` and `assets/legacy-360.webp`. The app draws the emerald glow at the projected position of the lens. The app uses renders of the same model while loading or when WebGL 2 is unavailable. The fallback has four viewing angles.
+The default model is `assets/Emerald.glb`. The second model, `assets/Gardner.glb`, uses layered translucent emerald rails, a recessed lens, textured silver shoulders and a polished bore. The 2011 ring is in `models/GildedEmerald.glb`. All three include physical materials, textures and normals at the standard glTF meter scale. `ring.js` applies the studio lighting and masks the back of the band against a finger-shaped depth surface. To limit camera lag, Optimised mode uses 288 angles for each model in `assets/emerald-360.webp`, `assets/guy-360.webp` and `assets/legacy-360.webp`. The app draws the emerald glow at the projected position of the lens. The app uses renders of the same model while loading or when WebGL 2 is unavailable. The fallback has four viewing angles.
 
 The visible proportions come from the supplied photos. All three rings assume a 20 mm bore. Hal’s ring has a 20.4 × 21.6 mm face and a tapered underside. The back and internal construction are estimates. The cracks and metal pitting use surface textures. This visual model contains separate, overlapping parts and is intended for rendering. Fabrication would require a separate manufacturing model and measured dimensions.
 

@@ -1123,7 +1123,7 @@ video {
   height: auto;
   will-change: transform;
 }
-@media (max-width: 1170px) {
+@media (max-width: 1340px) {
   .sector {
     display: none;
   }
@@ -1141,7 +1141,7 @@ video {
     margin: 0;
   }
 }
-@media (max-width: 790px) {
+@media (max-width: 900px) {
   header {
     height: auto;
     flex-wrap: wrap;
@@ -1664,7 +1664,7 @@ dialog {
       transparent
     );
 }
-@media (max-width: 1030px) and (min-width: 791px) {
+@media (max-width: 1140px) and (min-width: 901px) {
   .rings button {
     padding-right: 7px;
     gap: 1px;
@@ -1783,5 +1783,145 @@ dialog {
     transform: none;
     filter: blur(0);
     text-shadow: none;
+  }
+}
+
+#graphics {
+  position: relative;
+  pointer-events: auto;
+  z-index: 4;
+}
+#gear[aria-expanded='true'] {
+  color: var(--accent);
+  background: #11291a;
+}
+#quality {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -64px;
+  width: min(302px, 90vw);
+  padding: 16px;
+  background: #05110afa;
+  border: 1px solid #34553e;
+  border-radius: 8px;
+  box-shadow: 0 14px 45px #000b;
+}
+#quality .eyebrow {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+#quality label {
+  display: flex;
+  gap: 11px;
+  padding: 12px 10px;
+  cursor: pointer;
+  border: 1px solid #253b2c;
+  border-radius: 5px;
+  font-weight: 750;
+  font-size: 14px;
+}
+#quality label + label {
+  margin-top: 8px;
+}
+#quality label:has(:checked) {
+  background: #0e301a;
+  border-color: #4ea05c;
+}
+#quality label:hover {
+  border-color: var(--accent);
+}
+#quality input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#quality small,
+#graphics-note {
+  display: block;
+  color: #bbccbe;
+  font:
+    500 12px/1.5 Manrope,
+    sans-serif;
+  margin-top: 3px;
+}
+#graphics-note {
+  color: #ffdc96;
+  margin-top: 10px;
+}
+.hud:has(#quality:not([hidden])) {
+  z-index: 5;
+}
+.hud #graphics {
+  margin-left: 6px;
+}
+.hud #graphics ~ button {
+  margin-left: 6px;
+}
+.hud #quality {
+  right: -44px;
+}
+.dock-caption {
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+#quick-charge {
+  gap: 7px;
+  background: var(--accent);
+  color: #061b0c;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 10px 15px;
+  border-radius: 5px;
+  margin-left: auto;
+}
+#quick-charge svg {
+  width: 17px;
+  fill: currentColor;
+}
+#quick-charge:disabled {
+  background: #1c4429;
+  color: #a5ffb9;
+  cursor: default;
+}
+#quick-charge:enabled:hover {
+  background: #aeffae;
+}
+@media (max-width: 425px) {
+  .legacy .choice {
+    font-size: clamp(12px, 3.56vw, 15px);
+    letter-spacing: 0.03em;
+  }
+}
+@media (max-width: 405px) {
+  .brand {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .tools {
+    gap: 0;
+  }
+  #dock-tip {
+    max-width: 42%;
+  }
+  #quick-charge {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
+@media (max-width: 355px) {
+  .tools button,
+  #inspect {
+    width: 28px;
+  }
+  .brand {
+    font-size: 13px;
+  }
+  .brand img {
+    height: 27px;
+  }
+  #quality {
+    right: -52px;
   }
 }

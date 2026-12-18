@@ -2,7 +2,7 @@ import { Oath } from './oath.js?v=16';
 import * as sound from './sound.js?v=16';
 
 // Seconds of sustained use from full charge, ordered by construct model.
-const runtime = [100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86];
+const runtime = [100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55];
 // Milliseconds of visible time with Guy selected. Additional charges lift the
 // ceiling without jumping the current color, even for back-to-back oaths.
 const caps = [0, 0.12, 0.3, 1];
@@ -31,7 +31,7 @@ export class Battery {
     this.base = 0;
     this.count = 0;
     this.onEmpty = onEmpty;
-    this.oath = new Oath((count, fraction) => {
+    this.progress = (count, fraction) => {
       if (!this.docked) return;
       this.count = count;
       this.left = this.base + (100 - this.base) * fraction;
@@ -48,7 +48,8 @@ export class Battery {
         sound.recharged();
       }
       this.paint();
-    });
+    };
+    this.oath = new Oath(this.progress);
     this.paint();
   }
   save() {
@@ -93,7 +94,7 @@ export class Battery {
     document.querySelector('#dock-meter').textContent = n + '%';
     document.querySelector('#depleted').hidden = !this.locked;
     document.querySelector('#depleted strong').textContent = n
-      ? 'Finish the oath'
+      ? 'Finish charging'
       : 'Ring charge depleted';
     document.querySelector('output').textContent = n + '%';
     document.querySelector('#bar div').style.width = n + '%';
@@ -125,7 +126,28 @@ export class Battery {
     this.oath.setVersion(this.id === 1 && this.cycles >= 2);
     this.oath.show(this.count);
   }
+  quickCharge() {
+    if (this.manual || this.station.returnAt) return;
+    this.docked = true;
+    this.manual = true;
+    this.oath.stop('Charging without the oath…');
+    this.oath.button.hidden = true;
+    this.count = 0;
+    this.oath.highlight(0, false);
+    this.base = this.left;
+    this.fraction = 0;
+    const start = performance.now();
+    const advance = (now) => {
+      if (!this.manual || !this.docked) return;
+      this.fraction = Math.min(1, Math.max(0, now - start) / 2400);
+      this.progress(0, this.fraction);
+      if (this.docked) this.animation = requestAnimationFrame(advance);
+    };
+    this.animation = requestAnimationFrame(advance);
+  }
   disconnect() {
+    cancelAnimationFrame(this.animation);
+    this.manual = false;
     this.docked = false;
     this.oath.stop();
     this.oath.setVersion(this.id === 1 && this.cycles >= 2);

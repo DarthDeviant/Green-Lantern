@@ -14,6 +14,16 @@ export class Station {
     this.light = $('#lens-light');
     this.tip = $('#dock-tip');
     this.disconnect = $('#undock');
+    this.quick = $('#quick-charge');
+    this.quick.onclick = () => {
+      if (this.returnAt || this.battery.manual || this.pointer != null) return;
+      this.prepare();
+      if (this.battery.docked) this.battery.quickCharge();
+      else this.connect(true);
+      this.quick.disabled = true;
+      this.quick.querySelector('span').textContent = 'Charging…';
+      this.tip.textContent = 'Connected';
+    };
     this.slide = 0;
     this.zoom = 0;
     this.energy = 0;
@@ -152,8 +162,8 @@ export class Station {
     this.slider.style.setProperty('--slide', this.slide);
     this.refresh();
   }
-  connect() {
-    if (this.battery.docked) return;
+  connect(manual = false) {
+    if (this.battery.docked || this.returnAt) return;
     activateAudio();
     sound.unlock();
     this.onConnect();
@@ -161,13 +171,17 @@ export class Station {
     this.slider.classList.remove('charged');
     this.connectedAt = this.lastLitDraw = performance.now();
     this.slowLighting = false;
-    this.battery.connect();
+    if (manual) this.battery.quickCharge();
+    else this.battery.connect();
     this.slider.classList.add('connected');
     this.disconnect.hidden = false;
     this.tip.textContent = 'Connected · Speak the oath';
     this.place(1);
   }
   finish() {
+    this.quick.disabled = true;
+    this.quick.querySelector('span').textContent = 'Charged';
+    if (this.battery.manual) this.battery.oath.label.textContent = 'Ring fully charged';
     this.tip.textContent = 'Ring fully charged';
     this.returnAt = performance.now() + 360;
     this.progress = 0;
@@ -180,10 +194,16 @@ export class Station {
   }
   release() {
     const complete = !!this.returnAt;
+    const manual = this.battery.manual;
+    this.quick.disabled = false;
+    this.quick.querySelector('span').textContent = 'Charge ring';
     this.returnAt = null;
     if (this.connectedAt) {
       this.battery.disconnect();
-      if (complete) this.battery.oath.label.textContent = 'Oath complete · Ring fully charged';
+      if (complete)
+        this.battery.oath.label.textContent = manual
+          ? 'Ring fully charged'
+          : 'Oath complete · Ring fully charged';
       this.connectedAt = null;
       this.disconnect.hidden = true;
       this.slider.classList.remove('connected');
@@ -231,7 +251,9 @@ export class Station {
     }
     const strike = reduced.matches ? 1 : clamp((age - 140) / 290);
     const pulse = reduced.matches ? 0 : 0.06 * Math.sin(age * 0.009) + 0.035 * Math.cos(age * 0.014);
-    const charge = this.battery.oath.count / this.battery.oath.tokens.length;
+    const charge = this.battery.manual
+      ? this.battery.fraction
+      : this.battery.oath.count / this.battery.oath.tokens.length;
     this.energy = lit ? strike * (0.47 + 0.43 * charge + pulse) * (1 - back) : 0;
     const wave = reduced.matches ? 0.63 : (0.5 - 0.5 * Math.cos(age * 0.0047)) ** 1.65;
     const lime = this.id === 1 ? wave : 0;
@@ -243,10 +265,13 @@ export class Station {
     // the fixed dock camera. Continue drawing the moving ring in 3D.
     if (lit && this.id && t - this.lastLitDraw > 238 && !reduced.matches) this.slowLighting = true;
     this.lastLitDraw = t;
-    const baked = lit && this.id && age >= 520 && this.slowLighting && !back;
+    const baked = !this.fidelity && lit && this.id && age >= 520 && this.slowLighting && !back;
     let lens;
     if (!baked && this.render && this.model && (!this.id || this.batteryModel)) {
-      const w = Math.min(1440, Math.round(this.slider.clientWidth * Math.min(devicePixelRatio, 1.7)));
+      const w = Math.min(
+        this.fidelity ? 1920 : 1440,
+        Math.round(this.slider.clientWidth * Math.min(devicePixelRatio, this.fidelity ? 2 : 1.7)),
+      );
       if (w > 0) {
         try {
           lens = this.render(
