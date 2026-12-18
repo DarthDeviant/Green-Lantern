@@ -1353,7 +1353,15 @@ dialog {
   grid-column: 1/-1;
 }
 .station-title h2 {
-  font-size: clamp(29px, 2.45vw, 41px);
+  margin-right: auto;
+  font-size: clamp(min(8vw, 29px), 2.45vw, 41px);
+}
+#dock-audio {
+  flex-shrink: 0;
+  border-color: var(--line);
+}
+#dock-audio[aria-pressed='true'] {
+  color: var(--accent);
 }
 #back-to-ring,
 #undock,

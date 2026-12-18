@@ -1,11 +1,11 @@
 import { sampleFace, fitFace } from './face.js?v=16';
-import { Station } from './charging.js?v=17';
+import { Station } from './charging.js?v=18';
 import { activateAudio, initialAccess, video as videoConstraints } from './access.js?v=16';
-import { Fracture } from './damage.js?v=16';
-import { Battery } from './battery.js?v=17';
+import { Fracture } from './damage.js?v=18';
+import { Battery } from './battery.js?v=18';
 import { createTracker } from './detection.js?v=16';
 import { HandFit, Snaps } from './fitting.js?v=16';
-import * as sound from './sound.js?v=16';
+import * as sound from './sound.js?v=18';
 import { Coverage } from './coverage.js';
 import { Interaction, wearable } from './interaction.js?v=16';
 import { Megaphone } from './megaphone.js?v=16';
@@ -103,12 +103,15 @@ function setIcon(button, icon, title) {
 }
 function reflectSound() {
   const on = !sound.isMuted();
-  $('#audio').setAttribute('aria-pressed', on);
-  setIcon($('#audio'), on ? 'sound' : 'mute', on ? 'Mute sound' : 'Enable sound');
+  for (const button of [$('#audio'), $('#dock-audio')]) {
+    button.setAttribute('aria-pressed', on);
+    setIcon(button, on ? 'sound' : 'mute', on ? 'Mute sound' : 'Enable sound');
+  }
 }
 reflectSound();
-$('#audio').onclick = () => {
+$('#dock-audio').onclick = $('#audio').onclick = () => {
   sound.toggleSound();
+  battery.syncSound();
   if (sound.isMuted()) mic.reset();
   else activateAudio();
   if (powering && !sound.isMuted()) sound.energize(choice);
@@ -523,6 +526,7 @@ window.addEventListener('blur', () => {
   holding = false;
 });
 document.addEventListener('visibilitychange', () => {
+  battery.syncSound();
   if (document.hidden) {
     if (battery.oath.active) battery.oath.stop();
     resetPower();

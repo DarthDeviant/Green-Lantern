@@ -84,7 +84,7 @@ Constructs float a short distance from the ring. The shield and cube grow around
 - `app.js` handles the camera, demo, controls and canvas rendering.
 - `interaction.js` controls free-hand pickup, placement, release and the independent fit of each mitt. `megaphone.js` handles mic permission, audio processing and cleanup.
 - `detection.js` and `hand-worker.js` process one frame at a time. The tracker prefers hardware WebGL where supported and falls back to CPU inference. Browsers without worker support use the main thread. The camera sends the newest available frame when tracking is free and keeps each result paired with its source image. `fitting.js` handles hand selection, fit, smoothing and gesture recognition.
-- `hardlight.js` defines all eighteen constructs and their shaders. `sound.js` mixes two short effects in `assets/` with a synthesized hum and release.
+- `hardlight.js` defines all eighteen constructs and their shaders. `sound.js` mixes effects in `assets/` with synthesized tones for constructs and the charging station.
 - `assets/` contains the 3D rings, fallback renders, construct thumbnails, logo and fonts.
 - `vision/` contains MediaPipe Tasks Vision 0.10.21 and the float16 Hand Landmarker model v1. The tracking runtime loads on camera use.
 
@@ -94,7 +94,9 @@ For static hosting, keep the folder structure and serve .mjs as JavaScript, .was
 
 The camera view pairs each displayed frame with its own measurements. Dark lighting, motion blur, very close hands and hidden knuckles can interrupt tracking. Start with one hand near the center. The face and lens appear on the back of the hand. Turning your palm toward the camera reveals the silver underside. The orientation comes from handedness, knuckle order and depth. A very tight fist or an edge-on hand can make that estimate ambiguous.
 
-The charge and snap use short excerpts from the supplied Lanterns compilation near 00:10 and 00:13, trimmed and retimed. The release combines a descending synthesized tone with the slowed snap. The source videos are not bundled. For public redistribution, make sure you have rights to use the audio and branding.
+The speaker button beside **Charge rings** controls the same sound setting as the toolbar. Both charging methods play a contact sound, a rising hum and a release at 100%. The hum is softer while listening for the oath. Pausing the microphone or disconnecting stops it.
+
+The docking and release sounds in `assets/dock.wav` and `assets/undock.wav` are dialogue-free excerpts from the supplied oath clip, around 1 and 8.2 seconds. The hum and trailing tones use Web Audio. The construct charge and snap use short excerpts from the supplied Lanterns compilation near 00:10 and 00:13, trimmed and retimed. The release combines a descending synthesized tone with the slowed snap. The source videos are not bundled. For public redistribution, make sure you have rights to use the audio and branding.
 
 ## Credits
 

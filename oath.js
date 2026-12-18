@@ -55,7 +55,8 @@ function loadModel() {
   return pending;
 }
 export class Oath {
-  constructor(change) {
+  constructor(change, listening = () => {}) {
+    this.listening = listening;
     this.change = change;
     this.epoch = 0;
     this.count = 0;
@@ -145,7 +146,9 @@ export class Oath {
   }
   stop(message) {
     ++this.epoch;
+    const wasActive = this.active;
     this.active = false;
+    if (wasActive) this.listening();
     clearTimeout(this.timeout);
     clearTimeout(this.silence);
     this.stream?.getTracks().forEach((t) => t.stop());
@@ -162,6 +165,7 @@ export class Oath {
   async start() {
     const id = ++this.epoch;
     this.active = true;
+    this.listening();
     this.button.textContent = 'Cancel';
     this.button.setAttribute('aria-pressed', 'true');
     this.label.textContent = 'Preparing voice recognition…';

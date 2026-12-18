@@ -1,8 +1,11 @@
+import { audioContext } from './access.js?v=16';
+
 // The two short transients come from the supplied tool-forming sequence.
 // A continuous low, beating resonance bridges any length of hold.
 let ac,
   master,
   active,
+  charging,
   clips = {},
   muted = false;
 try {
@@ -14,17 +17,20 @@ export function isMuted() {
 export function unlock() {
   if (muted) return;
   try {
-    if (!ac) {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ac || ac.state === 'closed') {
+      ac = audioContext();
+      active = charging = null;
       master = ac.createGain();
       master.gain.value = 0.68;
       master.connect(ac.destination);
-      for (const name of ['charge', 'snap', 'depleted']) {
+      for (const name of ['dock', 'undock', 'charge', 'snap', 'depleted']) {
         fetch('./assets/' + name + '.wav')
           .then((r) => r.arrayBuffer())
           .then((bytes) => ac.decodeAudioData(bytes))
           .then((b) => {
             clips[name] = b;
+            // A first tap may have started the hum before decoding finished.
+            if (name === 'dock' && charging) sample(name, charging.bus, 1, 0.84, charging.start);
             if (active) {
               if (name === 'charge') sample(name, active.bus, active.rate, 0.79, active.start);
               else if (name === 'snap') sample(name, active.bus, active.snapRate, 0.38, active.seal);
@@ -45,7 +51,7 @@ export function toggleSound() {
   } catch {}
   if (muted) release(false);
   else unlock();
-  if (master) master.gain.setTargetAtTime(muted ? 0 : 0.68, ac.currentTime, 0.018);
+  if (master && ac) master.gain.setTargetAtTime(muted ? 0 : 0.68, ac.currentTime, 0.018);
   if (!muted) wake();
 }
 function sample(name, bus, rate, level, start) {
@@ -145,11 +151,70 @@ export function depleted() {
     speechSynthesis.speak(alert);
   }
 }
-export function recharged() {
+// The lantern has its own bus. Releasing a construct must never silence a
+// recharge, and swapping from speech to the button keeps the same drone.
+export function startCharging(fraction, manual) {
+  unlock();
   if (!ac || muted) return;
+  if (!charging) {
+    const start = ac.currentTime;
+    const bus = ac.createGain();
+    const hum = ac.createGain();
+    hum.gain.value = 0;
+    hum.connect(bus).connect(master);
+    // Beating overtones keep the 52 Hz lantern audible on phone speakers.
+    const tones = [
+      [52, 0.14],
+      [104, 0.094],
+      [151, 0.057],
+      [208, 0.077],
+      [211, 0.037],
+      [313, 0.046],
+      [419, 0.033],
+      [628, 0.019],
+      [841, 0.009],
+    ].map(([hz, level]) => {
+      const osc = ac.createOscillator(),
+        gain = ac.createGain();
+      osc.frequency.value = hz;
+      gain.gain.value = level;
+      osc.connect(gain).connect(hum);
+      osc.start(start);
+      return osc;
+    });
+    charging = { start, bus, hum, tones };
+    sample('dock', bus, 1, 0.84, start);
+    resonance(bus, start, 370, 104, 0.104, 0.52);
+  }
+  charging.manual = manual;
+  chargeProgress(fraction);
+}
+export function chargeProgress(fraction) {
+  if (!charging) return;
+  const { hum, tones, manual } = charging;
   const t = ac.currentTime;
-  for (const [i, f] of [220, 330, 440, 660].entries())
-    resonance(master, t + 0.1 * i, f * 0.97, f, 0.105, 0.55);
+  // Leave room for speech while the microphone is open.
+  hum.gain.setTargetAtTime((manual ? 0.82 : 0.48) * (0.78 + 0.42 * fraction), t, 0.1);
+  for (const osc of tones) osc.detune.setTargetAtTime(fraction * 210, t, 0.12);
+}
+export function stopCharging() {
+  if (!charging) return;
+  const { bus, tones } = charging;
+  charging = null;
+  const t = ac.currentTime;
+  bus.gain.setTargetAtTime(0, t, 0.027);
+  for (const osc of tones) osc.stop(t + 0.17);
+}
+export function recharged() {
+  stopCharging();
+  if (!ac || muted || document.hidden) return;
+  const t = ac.currentTime;
+  sample('undock', master, 1, 0.95, t);
+  // A short electrical sweep and a ringing tail also work without the WAV.
+  resonance(master, t, 136, 61, 0.18, 0.8);
+  resonance(master, t + 0.12, 320, 830, 0.095, 0.53);
+  for (const [i, hz] of [416, 624, 832].entries())
+    resonance(master, t + 0.24 + 0.075 * i, hz * 0.974, hz, 0.095, 1.36);
 }
 export function impact(repair) {
   if (!ac || muted) return;

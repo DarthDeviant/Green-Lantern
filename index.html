@@ -12,7 +12,7 @@
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" as="image" href="./assets/sector.png" />
     <link rel="preload" as="image" href="./assets/hero.png" />
-    <link rel="stylesheet" href="./style.css?v=17" />
+    <link rel="stylesheet" href="./style.css?v=18" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -268,6 +268,9 @@
       <section id="station" aria-labelledby="station-title">
         <div class="station-title">
           <h2 id="station-title">Charge rings</h2>
+          <button class="round" id="dock-audio" aria-label="Enable sound" title="Enable sound">
+            <svg><use href="#mute" /></svg>
+          </button>
           <button id="back-to-ring">Back to ring ↑</button>
         </div>
         <div class="bay">
@@ -333,6 +336,6 @@
       <div id="details"></div>
       <button class="pill primary" id="ok">Got it</button>
     </dialog>
-    <script type="module" src="./app.js?v=17"></script>
+    <script type="module" src="./app.js?v=18"></script>
   </body>
 </html>

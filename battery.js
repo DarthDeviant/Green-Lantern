@@ -1,5 +1,5 @@
-import { Oath } from './oath.js?v=16';
-import * as sound from './sound.js?v=16';
+import { Oath } from './oath.js?v=18';
+import * as sound from './sound.js?v=18';
 
 // Seconds of sustained use from full charge, ordered by construct model.
 const runtime = [100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55];
@@ -34,6 +34,8 @@ export class Battery {
     this.progress = (count, fraction) => {
       if (!this.docked) return;
       this.count = count;
+      this.fraction = fraction;
+      sound.chargeProgress(fraction);
       this.left = this.base + (100 - this.base) * fraction;
       if (fraction === 1) {
         this.count = 0;
@@ -43,13 +45,13 @@ export class Battery {
           this.cycles++;
           this.save();
         }
+        sound.recharged();
         this.station.finish();
         onFull();
-        sound.recharged();
       }
       this.paint();
     };
-    this.oath = new Oath(this.progress);
+    this.oath = new Oath(this.progress, () => this.syncSound());
     this.paint();
   }
   save() {
@@ -120,32 +122,41 @@ export class Battery {
     }
     this.paint();
   }
+  syncSound() {
+    if (this.docked && !document.hidden && (this.manual || this.oath.active) && !sound.isMuted()) {
+      sound.startCharging(this.fraction, this.manual);
+    } else {
+      sound.stopCharging();
+    }
+  }
   connect() {
     this.docked = true;
     if (!this.count) this.base = this.left;
     this.oath.setVersion(this.id === 1 && this.cycles >= 2);
+    this.fraction = this.count / this.oath.tokens.length;
     this.oath.show(this.count);
   }
   quickCharge() {
     if (this.manual || this.station.returnAt) return;
     this.docked = true;
     this.manual = true;
+    this.fraction = 0;
     this.oath.stop('Charging without the oath…');
     this.oath.button.hidden = true;
     this.count = 0;
     this.oath.highlight(0, false);
     this.base = this.left;
-    this.fraction = 0;
+    this.syncSound();
     const start = performance.now();
     const advance = (now) => {
       if (!this.manual || !this.docked) return;
-      this.fraction = Math.min(1, Math.max(0, now - start) / 2400);
-      this.progress(0, this.fraction);
+      this.progress(0, Math.min(1, Math.max(0, now - start) / 2400));
       if (this.docked) this.animation = requestAnimationFrame(advance);
     };
     this.animation = requestAnimationFrame(advance);
   }
   disconnect() {
+    sound.stopCharging();
     cancelAnimationFrame(this.animation);
     this.manual = false;
     this.docked = false;

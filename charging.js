@@ -1,5 +1,5 @@
 import { activateAudio } from './access.js?v=16';
-import * as sound from './sound.js?v=16';
+import * as sound from './sound.js?v=18';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -18,8 +18,10 @@ export class Station {
     this.quick.onclick = () => {
       if (this.returnAt || this.battery.manual || this.pointer != null) return;
       this.prepare();
-      if (this.battery.docked) this.battery.quickCharge();
-      else this.connect(true);
+      if (this.battery.docked) {
+        sound.unlock();
+        this.battery.quickCharge();
+      } else this.connect(true);
       this.quick.disabled = true;
       this.quick.querySelector('span').textContent = 'Charging…';
       this.tip.textContent = 'Connected';
@@ -167,7 +169,6 @@ export class Station {
     activateAudio();
     sound.unlock();
     this.onConnect();
-    sound.wake();
     this.slider.classList.remove('charged');
     this.connectedAt = this.lastLitDraw = performance.now();
     this.slowLighting = false;
