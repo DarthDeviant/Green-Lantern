@@ -12,16 +12,66 @@ const corrupted = [
   'I choose this ring. I choose this fight,',
   "in service to this lantern's light.",
 ];
+// Atrocitus, Green Lantern vol. 4 #32
+const rage = [
+  'With blood and rage of crimson red,',
+  'Ripped from a corpse so freshly dead,',
+  'Together with our hellish hate,',
+  "We'll burn you all, that is your fate!",
+];
+const hope = [
+  'In fearful day, in raging night,',
+  'With strong hearts full, our souls ignite.',
+  'When all seems lost in the War of Light,',
+  'Look to the stars, for hope burns bright!',
+];
+const sinestro = [
+  'In blackest day, in brightest night,',
+  'Beware your fears made into light.',
+  "Let those who try to stop what's right,",
+  "Burn like his power—Sinestro's might!",
+];
 const normalize = (text) =>
   text
     .toLowerCase()
+    .replace(/[—\s]+/g, ' ')
+    .replace(/\bsin (?:es tro|est row|extra|is true|a stroke|nest rose|estro)\b/g, 'sinestro')
     .replace(/[’']/g, '')
+    .replace(/\bwe will\b/g, 'well')
     .replace(/\bi will\b/g, 'ill')
     .replace(/\bwhat is\b/g, 'whats')
     .replace(/[^a-z ]/g, '')
     .trim()
     .split(/ +/)
-    .map((w) => ({ evils: 'evil', lanterns: 'lantern', site: 'sight', lite: 'light' })[w] || w);
+    .map(
+      (w) =>
+        ({
+          sinestros: 'sinestro',
+          evils: 'evil',
+          lanterns: 'lantern',
+          site: 'sight',
+          lite: 'light',
+        })[w] || w,
+    );
+const dockWords = [
+  'pause charging',
+  'pause oath',
+  'disconnect',
+  'remove ring',
+  'back to ring',
+  'cancel purification',
+  'green battery',
+  'red battery',
+  'blue battery',
+  'yellow battery',
+  'quick charge',
+  'mute sound',
+  'enable sound',
+  'stop camera',
+  'scroll up',
+  'scroll down',
+  'voice commands off',
+];
 const standardWords = normalize(original.join(' '));
 // Vosk partial results replace the current utterance. Only final results
 // advance its starting cursor, so repeating "in the" cannot count twice.
@@ -32,7 +82,8 @@ export function follow(cursor, text, words = standardWords) {
     if (token === words[cursor]) cursor++;
     else if (
       words[cursor + 1] === token &&
-      (['the', 'in', 'my', 'who', 'shall'].includes(words[cursor]) ||
+      ((words[cursor] === 'sinestro' && token === 'might') ||
+        ['the', 'in', 'my', 'who', 'shall'].includes(words[cursor]) ||
         (heard[i + 1] === words[cursor + 2] && cursor + 2 < words.length))
     ) {
       cursor += 2;
@@ -41,7 +92,7 @@ export function follow(cursor, text, words = standardWords) {
   return cursor;
 }
 let pending;
-function loadModel() {
+export function loadModel() {
   if (!pending)
     pending = (async () => {
       await import('./speech/vosk.js');
@@ -90,27 +141,58 @@ export class Oath {
       ghost.style.width = quote.offsetWidth + 'px';
     }
     this.changed = changed;
-    const lines = changed ? corrupted : original;
+    const lines =
+      changed === 'hope'
+        ? hope
+        : changed === 'rage'
+          ? rage
+          : changed === 'sinestro'
+            ? sinestro
+            : changed
+              ? corrupted
+              : original;
     this.words = normalize(lines.join(' '));
     // Retain contractions in the decoder vocabulary. The cursor compares
     // canonical forms, while the displayed oath keeps its punctuation.
-    this.grammar = changed
-      ? JSON.stringify([
-          lines.join(' ').toLowerCase().replace(/[,.]/g, ''),
-          'i will embrace my fear i will do what is right lantern light',
-          '[unk]',
-        ])
-      : JSON.stringify([this.words.join(' '), "green lantern's light", '[unk]']);
+    // The local dictionary has no proper noun for Sinestro. Include phonetic alternatives.
+    this.grammar =
+      changed === 'hope'
+        ? JSON.stringify([this.words.join(' '), '[unk]'])
+        : changed === 'rage'
+          ? JSON.stringify([
+              "with blood and rage of crimson red ripped from a corpse so freshly dead together with our hellish hate we'll burn you all that is your fate",
+              'we will burn you all',
+              '[unk]',
+            ])
+          : changed === 'sinestro'
+            ? JSON.stringify([
+                lines
+                  .join(' ')
+                  .toLowerCase()
+                  .replace(/[,.!]/g, '')
+                  .replace("—sinestro's", ' sin est row'),
+                'what is right burn like his power sin extra might',
+                'sin is true might',
+                'sin nest rose might',
+                '[unk]',
+              ])
+            : changed
+              ? JSON.stringify([
+                  lines.join(' ').toLowerCase().replace(/[,.]/g, ''),
+                  'i will embrace my fear i will do what is right lantern light',
+                  '[unk]',
+                ])
+              : JSON.stringify([this.words.join(' '), "green lantern's light", '[unk]']);
     this.count = 0;
     quote.replaceChildren();
     this.tokens = [];
     for (const line of lines) {
       const p = document.createElement('p');
-      for (const word of line.split(' ')) {
+      for (const word of line.split(/ |(?<=—)/)) {
         const span = document.createElement('span');
         span.textContent = word;
         this.tokens.push(span);
-        p.append(span, ' ');
+        p.append(span, word.endsWith('—') ? '' : ' ');
       }
       quote.append(p, ' ');
     }
@@ -191,7 +273,10 @@ export class Oath {
         if (id === this.epoch) this.stop('Mic disconnected. Reconnect and continue.');
       };
       const input = (this.input = ctx.createMediaStreamSource(stream));
-      const rec = (this.rec = new model.KaldiRecognizer(ctx.sampleRate, this.grammar));
+      const rec = (this.rec = new model.KaldiRecognizer(
+        ctx.sampleRate,
+        JSON.stringify([...JSON.parse(this.grammar), ...dockWords]),
+      ));
       let base = this.count;
       const timeout = () => {
         clearTimeout(this.silence);
@@ -202,11 +287,18 @@ export class Oath {
       };
       const progress = (text, final) => {
         if (id !== this.epoch) return;
+        const phrase = text.replace(/\[unk\]/g, '').trim();
+        if (dockWords.includes(phrase)) {
+          if (final) this.onCommand?.(phrase);
+          return;
+        }
         const n = follow(base, text, this.words);
         if (n > this.count) {
           this.count = n;
           timeout();
-          this.tokens.forEach((el, i) => (el.className = i < n ? 'said' : i === n ? 'next-word' : ''));
+          this.tokens.forEach(
+            (el, i) => (el.className = i < n ? 'said' : i === n ? 'next-word' : ''),
+          );
           this.change(n, n / this.words.length);
           if (n === this.words.length) {
             this.stop('Oath complete · Ring fully charged');
@@ -217,7 +309,8 @@ export class Oath {
         if (final) {
           base = this.count;
           if (text)
-            this.label.textContent = 'Listening · Continue from “' + this.tokens[base].textContent + '”';
+            this.label.textContent =
+              'Listening · Continue from “' + this.tokens[base].textContent + '”';
         }
       };
       rec.on('partialresult', (e) => progress(e.result.partial || '', false));
@@ -228,16 +321,8 @@ export class Oath {
       const send = (data) => {
         if (id === this.epoch) rec.acceptWaveformFloat(data, ctx.sampleRate);
       };
-      if (ctx.audioWorklet) {
-        await ctx.audioWorklet.addModule(new URL('./speech/capture.js', import.meta.url));
-        if (this.epoch !== id) return;
-        this.pump = new AudioWorkletNode(ctx, 'oath-input', { outputChannelCount: [1] });
-        this.pump.port.onmessage = (e) => send(e.data);
-      } else {
-        this.pump = ctx.createScriptProcessor(2048, 1, 1);
-        this.pump.onaudioprocess = (e) => send(e.inputBuffer.getChannelData(0));
-      }
-      input.connect(this.pump).connect(ctx.destination);
+      await capture(this, ctx, input, send, id);
+      if (this.epoch !== id) return;
       clearTimeout(this.timeout);
       timeout();
       this.label.textContent = 'Listening · Speak the oath';
@@ -253,4 +338,40 @@ export class Oath {
       );
     }
   }
+}
+
+// Reuse one worklet per audio context for the oath and voice commands.
+// A blob keeps the worklet available inside offline Android WebView.
+const modules = new WeakMap();
+export async function capture(owner, ctx, input, send, id) {
+  if (ctx.audioWorklet && !modules.has(ctx)) {
+    const url = URL.createObjectURL(
+      new Blob(
+        [
+          "// Batch short mono input frames. The output stays silent.\nclass OathInput extends AudioWorkletProcessor {\n  constructor() {\n    super();\n    this.samples = new Float32Array(2048);\n    this.offset = 0;\n  }\n  process(inputs) {\n    const channel = inputs[0]?.[0];\n    if (channel)\n      for (const value of channel) {\n        this.samples[this.offset++] = value;\n        if (this.offset === this.samples.length) {\n          this.port.postMessage(this.samples, [this.samples.buffer]);\n          this.samples = new Float32Array(2048);\n          this.offset = 0;\n        }\n      }\n    return true;\n  }\n}\nregisterProcessor('oath-input', OathInput);\n",
+        ],
+        { type: 'text/javascript' },
+      ),
+    );
+    modules.set(
+      ctx,
+      ctx.audioWorklet
+        .addModule(url)
+        .then(
+          () => true,
+          () => false,
+        )
+        .finally(() => URL.revokeObjectURL(url)),
+    );
+  }
+  const ready = await modules.get(ctx);
+  if (id !== owner.epoch) return;
+  if (ready) {
+    owner.pump = new AudioWorkletNode(ctx, 'oath-input', { outputChannelCount: [1] });
+    owner.pump.port.onmessage = (e) => send(e.data);
+  } else {
+    owner.pump = ctx.createScriptProcessor(2048, 1, 1);
+    owner.pump.onaudioprocess = (e) => send(e.inputBuffer.getChannelData(0));
+  }
+  input.connect(owner.pump).connect(ctx.destination);
 }

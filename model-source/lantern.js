@@ -1,6 +1,6 @@
 // Side-on power battery. The ring and port share an axis and contact plane.
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=16';
+import { studio } from '../ring.js?v=27';
 export function makeLantern(canvas) {
   const scene = new T.Scene(),
     rig = new T.Group();
@@ -255,16 +255,16 @@ export function makeLantern(canvas) {
   }
   // Keep the original Hal battery in its own rig. The other ports are
   // measured from the local origin in millimeters, just like the signets.
-  const mounts = [null, { y: -36, z: 58.36 }, { y: -7, z: 67.64 }];
+  const mounts = [null, { y: -36, z: 58.36 }, { y: -7, z: 67.64 }, { y: -34, z: 72 }, { y: -34, z: 72 }];
   const alternates = new T.Group();
   scene.add(alternates);
   const bounce = new T.PointLight(0x31ff65, 0, 1.8);
   scene.add(bounce);
   let attached;
   async function load(id) {
-    const filename = id === 1 ? 'DarkLantern' : 'PrismLantern';
+    const filename = id === 4 ? 'BlueLantern' : id === 3 ? 'RedLantern' : id === 1 ? 'DarkLantern' : 'PrismLantern';
     const { scene: body } = await new T.GLTFLoader().loadAsync(
-      new URL('../models/' + filename + '.glb?v=16', import.meta.url).href,
+      new URL('../models/' + filename + '.glb?v=27', import.meta.url).href,
     );
     body.scale.setScalar(16.7);
     const emitters = new Set();
@@ -285,18 +285,27 @@ export function makeLantern(canvas) {
             float hot = exp(-axial*5.2 - mid*mid*64.);
             vec3 tint = mix(vec3(.001,1.,.23),vec3(.83,1.,.048),
                             smoothstep(.2,.84,emissive.r)*(.094+hot*.96));
+            if(emissive.b > .5) tint=mix(vec3(1.,.48,.002), vec3(1.,.84,.035),hot);
             totalEmissiveRadiance = tint*emissive.g*(.035+flake*1.52)*(.025+hot*2.74);
           `,
           );
         };
         emitters.add(m);
       }
+      if(id>=3 && m.emissive.getHex()){
+        if(m.emissiveMap){
+          m.bumpMap=m.emissiveMap;
+          m.bumpScale=.014;
+        }
+        emitters.add(m);
+      }
+      if(id>=3 && m.name==='Satin gunmetal'){m.bumpMap=map;m.bumpScale=.003;}
       if (['Plasma seed', 'Aperture glass', 'Luminous filament', 'Jade strata'].includes(m.name))
         emitters.add(m);
     });
     return { body, emitters };
   }
-  function render(model, slide, zoom, energy, w, h, id = 0, accessory, lime = 0) {
+  function render(model, slide, zoom, energy, w, h, id = 0, accessory, lime = 0, fear = false) {
     if (model) mount(model);
     ring.visible = !!model;
     rig.visible = !id;
@@ -343,16 +352,23 @@ export function makeLantern(canvas) {
     camera.updateProjectionMatrix();
     scene.environmentIntensity = id ? 0.87 - 0.24 * zoom : 0.42 - 0.19 * zoom;
     key.intensity = id ? 2.28 - 0.68 * zoom : 1.53 - 0.75 * zoom;
-    rim.color.setHex(id === 1 ? 0xffefde : 0x9bffdb);
+    rim.color.setHex(id === 4 ? 0x70caff : id === 3 ? 0xff6c55 : id === 1 ? 0xffefde : 0x9bffdb);
     glass.emissiveIntensity = 0.018 + energy * 0.49;
     flare.emissiveIntensity = 0.016 + energy * 0.94;
     lamp.intensity = id ? 0 : energy * 0.22;
     bounce.position.set(center - 0.19, 0.18, portZ * Math.cos(yaw) + 0.48);
     bounce.intensity = id ? energy * 0.115 : 0;
-    bounce.color.setRGB(0.06 + 0.43 * lime, 1, 0.23 - 0.15 * lime);
+    if (id === 4) bounce.color.setHex(0x208eff);
+    else if (id === 3) bounce.color.setHex(0xff1422);
+    else if (fear) bounce.color.setHex(0xffc300);
+    else bounce.color.setRGB(0.06 + 0.43 * lime, 1, 0.23 - 0.15 * lime);
     if (id) {
       for (const m of accessory.emitters) {
-        if (id === 1) m.emissive.setRGB(lime, energy * 1.36, 0.05);
+        if (id >= 3) {
+          m.emissiveIntensity = m.name==='Inner reflector' ? .87+energy*4.6 : m.emissiveMap ? .37+energy*3.3 : .21+energy*1.28;
+        }
+        else if (fear) m.emissive.setRGB(0, 0.22 + energy * 1.38, 1);
+        else if (id === 1) m.emissive.setRGB(lime, energy * 1.36, 0.05);
         else if (m.name === 'Jade strata')
           m.emissive.setRGB(0.08 * energy, 0.75 * energy, 0.12 * energy);
         else m.emissiveIntensity = 1 + energy * 3.5;

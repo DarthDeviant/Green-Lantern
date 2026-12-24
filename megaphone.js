@@ -61,15 +61,19 @@ export class Megaphone {
       if (!navigator.mediaDevices?.getUserMedia) return this.fail('Mic unavailable on this page');
       await initialAccess;
       if (id !== this.epoch) return;
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: false,
-          channelCount: 1,
-        },
-        video: false,
-      });
+      // Clone the command track so a second device request cannot interrupt recognition.
+      const shared = this.commandStream?.();
+      const stream = shared?.active
+        ? shared.clone()
+        : await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: false,
+              channelCount: 1,
+            },
+            video: false,
+          });
       if (id !== this.epoch) {
         stream.getTracks().forEach((t) => t.stop());
         return;

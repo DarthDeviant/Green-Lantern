@@ -67,7 +67,7 @@ export class Interaction {
           this.held = null;
           this.grabbing = this.lastNear = null;
         }
-      } else if (index !== 10 && !this.free.closed) {
+      } else if (index !== 10 && !this.held.byVoice && !this.free.closed) {
         this.opening ??= time;
         if (time - this.opening > 95) {
           this.floating = this.placement(index, time, w, h);

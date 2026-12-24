@@ -1,6 +1,6 @@
 # Green Lantern Corps · Sector 2814
 
-Three virtual rings, three matching lanterns and eighteen 3D constructs. The app runs as a static website. All fonts, artwork and tracking files are included.
+Three virtual rings, three matching lanterns and twenty-four 3D constructs including six exclusive to the Sinestro ring. The app runs as a static website. All fonts, artwork and tracking files are included.
 
 ## Run locally
 
@@ -21,6 +21,8 @@ On first launch the browser asks for camera and microphone access together. The 
 - The switch beside Constructs leaves the ring visible while disabling projections. Sound starts after you activate the camera or demo. Use the speaker button to mute it. The browser remembers this setting.
 - Use Stop camera to release the camera. Frames are processed locally. The app has no analytics, upload endpoint or video recording.
 
+Say a construct name, “car”, “jets”, “next”, “release”, “surprise me” or “charge”. The 2011 vehicles launch on release. Camera mode uses a local silhouette to add colored light to the wearer.
+
 ## Ring charge and the oath
 
 | Ring | Charging lantern |
@@ -31,9 +33,17 @@ On first launch the browser asks for camera and microphone access together. The 
 
 Guy’s lantern stays black and gold while you slide the ring. Docking starts a green and lime pulse inside the glass. The pulse fades on withdrawal. Reduced motion replaces the pulse with steady illumination. The effect runs in the charging scene. The GLB shows the unpowered state.
 
-Guy’s first completed charge starts a gradual shift from green to yellow. Gold particles appear first. The first and second charges cap the change at 12% and 30%. After the second charge, the original words dissolve line by line into the new oath for the third and later charges. Complete the third charge to let the color shift all the way to yellow. A full change takes at least four minutes with Guy selected, the ring undocked and the page visible. Completed practice oaths count. Partial recitations and charges with the other rings do not count. Switching rings clears unfinished words and keeps the shared energy level.
+Guy’s first completed charge starts a gradual shift from green to yellow. Gold particles appear first. The first and second charges cap the change at 12% and 30%. After the second charge, the original words dissolve line by line into the new oath for the third and later charges. Complete the third charge to let the color shift all the way to yellow. A full change takes at least two minutes with Guy selected, the ring undocked and the page visible. Completed practice oaths count. Partial recitations and charges with the other rings do not count. Switching rings clears unfinished words and keeps the shared energy level.
 
-The charge count and color progression stay in this browser tab across refreshes when session storage is available. Open a fresh tab for a new run.
+When the site asks “Are you afraid?”, speak or tap **Yes** to dock and recite the Sinestro Corps oath, or **No** to dock and recite the original oath. The quick-charge shortcut is disabled while resisting. Completing the original oath resets Guy’s progression. A yellow ring has its own 3D view and downloadable GLB. The other two rings keep their existing Corps. The Sinestro inlays and lens show flowing yellow light. Reduced motion keeps this effect still.
+
+The Sinestro ring has its own oath and six gold constructs. Under Charge rings, choose **Purify ring at Hal’s lantern** or say “purify ring” and recite the original oath to restore Guy. Cancelling or changing bearers preserves the yellow ring. Say “charge ring” to dock the current ring for a spoken recharge, or “charge” for a battery report. Other commands include “switch ring”, “inspect ring”, “try demo”, “next construct”, “previous construct”, “mute sound” and “enable sound”.
+
+### Hidden lanterns
+
+Hal’s hidden construct adds a battery to the charging station once it forms. The Red Lantern oath completes the transformation. The Red model uses Hal’s silver casting with flared gold prongs, faceted rubies and a stepped lens. Use `?rage` when generating the ring from `model-source/model.js`. Use `model-source/red-lantern.js` for the Red battery and add `?hope` for Blue.
+
+The charging station remembers unlocked Corps and each bearer’s last completed transformation in local storage. Choose an unlocked lantern and recite its oath. After unlocking Sinestro, Guy stays green at Hal’s lantern and turns yellow only at the Sinestro lantern. Voice commands include “red lantern”, “yellow lantern” and “green lantern”, followed by “charge ring”. Say “purify ring” to restore a yellow ring at Hal’s lantern. Only the Blue Lantern oath at the Blue battery can purify a Red ring. During an oath, say “disconnect” to pause or “red battery”, “yellow battery” or “green battery” to change the destination. Changing the bearer or target clears partial words. Quick Charge is available only within the current Corps. Before Sinestro is unlocked, Guy’s gradual color change uses session storage.
 
 The ring starts at 100%. All three rings share one reserve while the page is open. Keeping a construct active consumes charge. Releasing it or turning off constructs stops the drain. A full charge can sustain the cube for 18 seconds or the shield for 22 seconds. The band lasts 180 seconds. Other constructs fall between these extremes.
 
@@ -41,11 +51,11 @@ When charge reaches zero, the lens light and warning blink, and the voice alert 
 
 For a button recharge, select **Charge ring** below the lantern. It connects automatically and fills the reserve over 2.4 seconds without starting the mic. You can also press it during an oath to stop listening and finish the charge. Both methods count toward Guy’s color change. Disconnecting early keeps the energy already gained.
 
-For a spoken recharge, drag the ring right into the lantern socket, tap the socket or focus the ring and press End. The camera can stay on. You can also use the charger without a camera. The microphone starts when the ring connects. At **Listening**, read the displayed oath aloud. The lantern lights up on contact, and words turn green as charge returns. Repeat from the underlined word if the highlight stalls. Disconnect or drag the ring back to pause, then reconnect to continue. After the last word, the mic closes and the ring returns to 100%. The ring glows as it slides out of the socket automatically. Select **Back to ring** and open your ring hand before forming a new construct.
+For a spoken recharge, drag the ring right into the lantern socket, tap the socket or focus the ring and press End. The camera can stay on. You can also use the charger without a camera. The microphone starts when the ring connects. At **Listening**, read the displayed oath aloud. The lantern lights up on contact, and words light up as charge returns. Repeat from the underlined word if the highlight stalls. Disconnect or drag the ring back to pause, then reconnect to continue. After the last word, oath recognition ends and the ring returns to 100%. The ring glows as it slides out of the socket automatically. Select **Back to ring** and open your ring hand before forming a new construct.
 
 You can top up before reaching zero or practice with a full ring. Using a construct during an interrupted top-up keeps the partial charge and starts a fresh oath next time. A depleted ring stays locked until you finish charging.
 
-The speech engine and English model start loading below 40% charge or when the ring connects, whichever comes first. Allow time for roughly 47 MB on first use. Recognition runs in this browser without a speech service. No microphone audio is stored or uploaded. An up-to-date browser with microphone access and WebAssembly is required.
+Voice commands start automatically after microphone permission and audio activation. Tap the page if your browser pauses audio until your first interaction. The microphone toggle remembers your choice. Say “voice guide” or open Settings → Voice guide for the command list. While reciting, say “pause charging”, “quick charge” or “disconnect”. Say “continue oath” after pausing. While broadcasting through the megaphone, prefix a command with “ring”. “Release” and volume controls also work directly. “Pause commands” keeps the microphone listening for “resume commands”. “Voice commands off” stops the recognizer until the mic control is tapped again. Voice fullscreen uses the in-page expanded view because browsers restrict native fullscreen to physical gestures. Allow time for roughly 47 MB on first use. Recognition runs in this browser without a speech service. No microphone audio is stored or uploaded. An up-to-date browser with microphone access and WebAssembly is required.
 
 ## Using the constructs
 
@@ -84,7 +94,7 @@ Constructs float a short distance from the ring. The shield and cube grow around
 - `app.js` handles the camera, demo, controls and canvas rendering.
 - `interaction.js` controls free-hand pickup, placement, release and the independent fit of each mitt. `megaphone.js` handles mic permission, audio processing and cleanup.
 - `detection.js` and `hand-worker.js` process one frame at a time. The tracker prefers hardware WebGL where supported and falls back to CPU inference. Browsers without worker support use the main thread. The camera sends the newest available frame when tracking is free and keeps each result paired with its source image. `fitting.js` handles hand selection, fit, smoothing and gesture recognition.
-- `hardlight.js` defines all eighteen constructs and their shaders. `sound.js` mixes effects in `assets/` with synthesized tones for constructs and the charging station.
+- `hardlight.js` defines all twenty-four constructs and their shaders. `sound.js` mixes effects in `assets/` with synthesized tones for constructs and the charging station.
 - `assets/` contains the 3D rings, fallback renders, construct thumbnails, logo and fonts.
 - `vision/` contains MediaPipe Tasks Vision 0.10.21 and the float16 Hand Landmarker model v1. The tracking runtime loads on camera use.
 

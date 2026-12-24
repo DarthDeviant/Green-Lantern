@@ -1,12 +1,15 @@
-import { Oath } from './oath.js?v=18';
-import * as sound from './sound.js?v=18';
+import { Oath } from './oath.js?v=27';
+import * as sound from './sound.js?v=24';
 
 // Seconds of sustained use from full charge, ordered by construct model.
-const runtime = [100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55];
+const runtime = [
+  100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55, 86, 72, 145, 65,
+  75, 48, 52,
+];
 // Milliseconds of visible time with Guy selected. Additional charges lift the
 // ceiling without jumping the current color, even for back-to-back oaths.
 const caps = [0, 0.12, 0.3, 1];
-const duration = 240000;
+const duration = 120000;
 export class Battery {
   constructor(onEmpty, onFull) {
     this.id = 0;
@@ -14,6 +17,11 @@ export class Battery {
     try {
       const saved = Number(sessionStorage.getItem('gardnerCharges'));
       if (Number.isInteger(saved) && saved > 0) this.cycles = Math.min(3, saved);
+    } catch {}
+    this.path = 'will';
+    try {
+      const saved = sessionStorage.getItem('gardnerPath');
+      if (this.cycles === 3 && ['fear', 'resist', 'pledge'].includes(saved)) this.path = saved;
     } catch {}
     this.stain = 0;
     this.savedAt = 0;
@@ -26,13 +34,41 @@ export class Battery {
       if (document.hidden) this.save();
     });
     this.left = 100;
+    // Three independent bearers share the reserve and the lantern library.
+    this.slots = ['will', 'will', 'will'];
+    this.unlocked = new Set(['will']);
+    try {
+      const saved = JSON.parse(localStorage.getItem('lantern-corps-v1'));
+      for (const key of ['fear', 'rage'])
+        if (saved?.unlocked?.includes(key)) this.unlocked.add(key);
+      this.slots = this.slots.map((_, i) =>
+        this.unlocked.has(saved?.slots?.[i]) ? saved.slots[i] : 'will',
+      );
+    } catch {}
+    if (this.path === 'fear') {
+      this.path = 'will';
+      this.cycles = this.stain = 0;
+      this.unlocked.add('fear');
+      this.slots[1] = 'fear';
+      this.save();
+    }
+    this.target = this.current;
+    // Once Fear is collected, Green and Sinestro are explicit choices.
+    if (this.unlocked.has('fear')) {
+      this.path = 'will';
+      this.cycles = this.stain = 0;
+    }
     this.locked = false;
     this.docked = false;
     this.base = 0;
     this.count = 0;
     this.onEmpty = onEmpty;
     this.progress = (count, fraction) => {
-      if (!this.docked) return;
+      if (
+        !this.docked ||
+        (this.requiresOath && (this.manual || (fraction === 1 && count !== this.oath.words.length)))
+      )
+        return;
       this.count = count;
       this.fraction = fraction;
       sound.chargeProgress(fraction);
@@ -41,28 +77,55 @@ export class Battery {
         this.count = 0;
         this.locked = false;
         this.docked = false;
-        if (this.id === 1 && this.cycles < 3) {
+        const changed = this.requiresOath;
+        if (changed) {
+          // Hope heals the bearer. It is a destination, never a wearable slot.
+          if (this.target === 'hope') this.target = 'will';
+          this.slots[this.id] = this.target;
+          this.unlocked.add(this.target);
+          if (this.id === 1 || this.unlocked.has('fear')) {
+            this.cycles = this.stain = 0;
+            this.path = 'will';
+          }
+          this.save();
+        } else if (
+          this.id === 1 &&
+          this.current === 'will' &&
+          !this.unlocked.has('fear') &&
+          this.cycles < 3
+        ) {
           this.cycles++;
           this.save();
         }
         sound.recharged();
         this.station.finish();
-        onFull();
+        onFull(changed);
       }
       this.paint();
     };
     this.oath = new Oath(this.progress, () => this.syncSound());
+    this.oath.setVersion(this.altered);
     this.paint();
   }
   save() {
     try {
+      localStorage.setItem(
+        'lantern-corps-v1',
+        JSON.stringify({ slots: this.slots, unlocked: [...this.unlocked] }),
+      );
+    } catch {}
+    try {
+      sessionStorage.setItem('gardnerPath', this.path);
       sessionStorage.setItem('gardnerCharges', String(this.cycles));
       sessionStorage.setItem('gardnerTint', String(this.stain));
     } catch {}
   }
   advance(ms) {
     if (
+      this.unlocked.has('fear') ||
       this.id !== 1 ||
+      this.current !== 'will' ||
+      this.path !== 'will' ||
       !this.cycles ||
       document.hidden ||
       this.docked ||
@@ -75,19 +138,70 @@ export class Battery {
       this.save();
     }
   }
+  get current() {
+    return this.slots[this.id];
+  }
+  get red() {
+    return this.current === 'rage';
+  }
+  get yellow() {
+    return this.current === 'fear';
+  }
+  get converted() {
+    return this.current !== 'will';
+  }
+  get purifying() {
+    return this.red ? this.target === 'hope' : this.yellow && this.target === 'will';
+  }
+  get resisting() {
+    return this.purifying || (this.id === 1 && this.path === 'resist');
+  }
+  get requiresOath() {
+    return this.resisting || this.target !== this.current;
+  }
+  get lampId() {
+    if (this.target === 'hope') return 4;
+    if (this.target === 'rage') return 3;
+    if (this.target === 'fear') return 1;
+    if (this.resisting || (this.id === 1 && this.unlocked.has('fear'))) return 0;
+    return this.id;
+  }
+  get altered() {
+    if (this.target === 'hope') return 'hope';
+    if (this.target === 'rage') return 'rage';
+    if (this.target === 'fear') return 'sinestro';
+    return this.id === 1 && !this.resisting && this.cycles >= 2;
+  }
+  available(key) {
+    if (this.red) return key === 'hope' || key === 'rage';
+    if (key === 'hope') return false;
+    if (this.id === 1 && this.path === 'resist') return key === 'will';
+    return this.unlocked.has(key) || (key === 'fear' && this.id === 1 && this.path === 'pledge');
+  }
+  choose(key) {
+    if (this.docked || !this.available(key)) return false;
+    this.target = key;
+    this.count = 0;
+    this.oath.setVersion(this.altered);
+    this.oath.highlight(0, false);
+    this.oath.label.textContent = 'Connect the ring, then speak the oath.';
+    return true;
+  }
+  chooseFear(yes) {
+    if (this.unlocked.has('fear') || this.id !== 1 || this.path !== 'will' || this.stain < 1)
+      return;
+    this.path = yes ? 'pledge' : 'resist';
+    this.choose(yes ? 'fear' : 'will');
+    this.save();
+  }
   get corruption() {
-    return this.id === 1 ? this.stain : 0;
+    return this.yellow ? 1 : this.red ? 0 : this.id === 1 ? this.stain : 0;
   }
   select(id) {
     if (this.id === id) return;
-    if (this.id === 1) this.save();
+    this.save();
     this.id = id;
-    // Keep the shared reserve but never transfer a partly recited oath
-    // to another ring. Reconnecting the same ring still resumes it.
-    this.count = 0;
-    this.oath.setVersion(id === 1 && this.cycles >= 2);
-    this.oath.highlight(0, false);
-    this.oath.label.textContent = 'Connect the ring, then speak the oath.';
+    this.choose(this.current);
   }
   paint() {
     const n = this.left === 100 ? 100 : Math.min(99, Math.ceil(this.left));
@@ -132,12 +246,12 @@ export class Battery {
   connect() {
     this.docked = true;
     if (!this.count) this.base = this.left;
-    this.oath.setVersion(this.id === 1 && this.cycles >= 2);
+    this.oath.setVersion(this.altered);
     this.fraction = this.count / this.oath.tokens.length;
     this.oath.show(this.count);
   }
   quickCharge() {
-    if (this.manual || this.station.returnAt) return;
+    if (this.requiresOath || this.manual || this.station.returnAt) return;
     this.docked = true;
     this.manual = true;
     this.fraction = 0;
@@ -161,7 +275,7 @@ export class Battery {
     this.manual = false;
     this.docked = false;
     this.oath.stop();
-    this.oath.setVersion(this.id === 1 && this.cycles >= 2);
+    this.oath.setVersion(this.altered);
     this.oath.button.hidden = true;
     this.oath.label.textContent = this.count
       ? 'Reconnect to continue the oath.'

@@ -1,12 +1,12 @@
-// The small silhouette worker takes occasional copies only while a shield or
-// cube is active. A slow result never blocks or queues up hand frames.
+// The small silhouette worker takes occasional copies for light spill and
+// shield and cube sizing. A slow result never blocks or queues up hand frames.
 export class Coverage {
   reset() {
     this.worker?.terminate();
     this.worker = null;
     this.busy = false;
     this.last = -Infinity;
-    this.bounds = null;
+    this.bounds = this.mask = null;
     this.failed = false;
     this.target = null;
   }
@@ -14,11 +14,11 @@ export class Coverage {
     this.reset();
   }
   async sample(image, ring, time) {
-    if (this.busy || this.failed || time - this.last < 360 || !ring) return;
+    if (this.busy || this.failed || time - this.last < 125 || !ring) return;
     this.last = time;
     this.busy = true;
     try {
-      const worker = (this.worker ??= new Worker(new URL('./body-worker.js', import.meta.url)));
+      const worker = (this.worker ??= new Worker(new URL('./body-worker.js?v=22', import.meta.url)));
       worker.onerror = () => {
         this.failed = true;
         this.busy = false;
@@ -27,6 +27,15 @@ export class Coverage {
         if (this.worker !== worker) return;
         this.busy = false;
         if (data.error) this.failed = true;
+        if (data.alpha) {
+          const m = (this.mask ??= document.createElement('canvas'));
+          if (m.width !== data.alpha.width || m.height !== data.alpha.height) {
+            m.width = data.alpha.width;
+            m.height = data.alpha.height;
+          }
+          m.getContext('2d').putImageData(data.alpha, 0, 0);
+          this.maskTime = performance.now();
+        }
         if (data.bounds) {
           this.bounds = data.bounds;
           this.seen = performance.now();

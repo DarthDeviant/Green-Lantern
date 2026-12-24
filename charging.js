@@ -1,5 +1,5 @@
 import { activateAudio } from './access.js?v=16';
-import * as sound from './sound.js?v=18';
+import * as sound from './sound.js?v=24';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -16,7 +16,8 @@ export class Station {
     this.disconnect = $('#undock');
     this.quick = $('#quick-charge');
     this.quick.onclick = () => {
-      if (this.returnAt || this.battery.manual || this.pointer != null) return;
+      if (this.battery.requiresOath || this.returnAt || this.battery.manual || this.pointer != null)
+        return;
       this.prepare();
       if (this.battery.docked) {
         sound.unlock();
@@ -70,7 +71,9 @@ export class Station {
     };
     this.slider.onkeydown = (e) => {
       if (
-        !['ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Home', 'End', 'Enter', ' '].includes(e.key)
+        !['ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Home', 'End', 'Enter', ' '].includes(
+          e.key,
+        )
       )
         return;
       e.preventDefault();
@@ -79,7 +82,8 @@ export class Station {
       if (e.repeat && this.battery.docked) return;
       const forward = ['ArrowRight', 'ArrowUp'].includes(e.key);
       if (e.key === 'Home' || (this.battery.docked && !forward && e.key !== 'End')) this.release();
-      else if (['Enter', ' ', 'End'].includes(e.key) || (forward && this.slide >= 0.89)) this.connect();
+      else if (['Enter', ' ', 'End'].includes(e.key) || (forward && this.slide >= 0.89))
+        this.connect();
       else if (!this.battery.docked) this.place(this.slide + (forward ? 0.1 : -0.1));
     };
     new ResizeObserver(() => this.refresh()).observe(this.slider);
@@ -104,7 +108,10 @@ export class Station {
   }
   focus() {
     this.prepare();
-    $('#station').scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' });
+    $('#station').scrollIntoView({
+      block: 'center',
+      behavior: reduced.matches ? 'instant' : 'smooth',
+    });
     this.slider.focus({ preventScroll: true });
   }
   at(e) {
@@ -112,9 +119,12 @@ export class Station {
     return (e.clientX - r.left) / r.width;
   }
   select(id, model) {
-    this.id = id;
     this.battery.select(id);
-    const guy = id === 1;
+    // The socket is chosen separately from the ring that slides into it.
+    const modelId = this.battery.yellow ? 3 : this.battery.red ? 4 : id;
+    this.id = id = this.battery.lampId;
+    this.slider.closest('#station').dataset.lamp =
+      this.battery.target === 'fear' ? 'fear' : ['hal', 'guy', 'legacy', 'rage', 'hope'][id];
     if (this.assetId !== id) {
       this.slider.classList.remove('charged');
       this.canvas.hidden = true;
@@ -122,9 +132,34 @@ export class Station {
       this.lamp = this.batteryModel = null;
     }
     this.model = model;
-    $('#wearer').textContent = id === 2 ? 'Hal Jordan · 2011' : guy ? 'Guy Gardner' : 'Hal Jordan';
+    $('#wearer').textContent =
+      this.battery.target === 'fear'
+        ? 'Sinestro Corps'
+        : [
+            'Hal Jordan',
+            'Guy Gardner',
+            'Hal Jordan · 2011',
+            'Red Lantern Corps',
+            'Blue Lantern Corps',
+          ][id];
     this.poster =
-      id === 2 ? './assets/legacy-hero.webp?v=16' : guy ? './assets/guy-hero.webp' : './assets/hero.png';
+      './assets/' +
+      [
+        'hero.png?v=27',
+        'guy-hero.webp',
+        'legacy-hero.webp?v=16',
+        'fear-idle.webp?v=27',
+        'rage-idle.webp',
+      ][modelId];
+    this.side =
+      './assets/' +
+      [
+        'side.png?v=27',
+        'guy-side.webp',
+        'legacy-side.webp?v=16',
+        'fear-side.webp?v=27',
+        'rage-side.webp',
+      ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
   }
@@ -143,7 +178,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=16');
+      const { makeLantern } = await import('./model-source/lantern.js?v=27');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;
@@ -165,7 +200,7 @@ export class Station {
     this.refresh();
   }
   connect(manual = false) {
-    if (this.battery.docked || this.returnAt) return;
+    if (this.battery.docked || this.returnAt || (manual && this.battery.requiresOath)) return;
     activateAudio();
     sound.unlock();
     this.onConnect();
@@ -175,6 +210,7 @@ export class Station {
     if (manual) this.battery.quickCharge();
     else this.battery.connect();
     this.slider.classList.add('connected');
+    $('#pledge').hidden = true;
     this.disconnect.hidden = false;
     this.tip.textContent = 'Connected · Speak the oath';
     this.place(1);
@@ -209,20 +245,14 @@ export class Station {
       this.disconnect.hidden = true;
       this.slider.classList.remove('connected');
     }
+    $('#pledge').hidden = !this.battery.requiresOath;
     this.tip.textContent = 'Slide the ring right to connect';
     this.place(0);
   }
   fallback() {
     this.canvas.hidden = true;
     const signet = this.slider.querySelector('img');
-    const src =
-      this.slide > 0.62
-        ? this.id === 2
-          ? './assets/legacy-side.webp?v=16'
-          : this.poster?.includes('guy')
-            ? './assets/guy-side.webp'
-            : './assets/side.png'
-        : this.poster;
+    const src = this.slide > 0.62 ? this.side : this.poster;
     if (src && signet.getAttribute('src') !== src) signet.src = src;
   }
   refresh() {
@@ -241,7 +271,9 @@ export class Station {
       // Guarantee intermediate poses even if a slow GPU stalls the first frame.
       const dt = Math.max(0, t - this.lastDraw);
       this.lastDraw = Math.max(this.lastDraw, t);
-      const u = (this.progress = reduced.matches ? 1 : clamp(this.progress + Math.min(dt, 235) / 940));
+      const u = (this.progress = reduced.matches
+        ? 1
+        : clamp(this.progress + Math.min(dt, 235) / 940));
       if (u === 1) return this.release();
       back = u * u * (3 - 2 * u);
       this.zoom *= 1 - back;
@@ -251,13 +283,15 @@ export class Station {
       if (back > 0) this.slider.classList.remove('connected');
     }
     const strike = reduced.matches ? 1 : clamp((age - 140) / 290);
-    const pulse = reduced.matches ? 0 : 0.06 * Math.sin(age * 0.009) + 0.035 * Math.cos(age * 0.014);
+    const pulse = reduced.matches
+      ? 0
+      : 0.06 * Math.sin(age * 0.009) + 0.035 * Math.cos(age * 0.014);
     const charge = this.battery.manual
       ? this.battery.fraction
       : this.battery.oath.count / this.battery.oath.tokens.length;
     this.energy = lit ? strike * (0.47 + 0.43 * charge + pulse) * (1 - back) : 0;
     const wave = reduced.matches ? 0.63 : (0.5 - 0.5 * Math.cos(age * 0.0047)) ** 1.65;
-    const lime = this.id === 1 ? wave : 0;
+    const lime = this.id === 1 && this.battery.target !== 'fear' ? wave : 0;
     if (this.id === 1)
       this.energy = lit ? strike * (0.39 + 0.52 * wave + 0.09 * charge) * (1 - back) : 0;
     this.slider.style.setProperty('--lime', lime);
@@ -275,6 +309,7 @@ export class Station {
       );
       if (w > 0) {
         try {
+          if (this.battery.yellow) this.updateFlow?.(this.energy);
           lens = this.render(
             this.model,
             this.slide,
@@ -285,6 +320,7 @@ export class Station {
             this.id,
             this.batteryModel,
             lime,
+            this.battery.target === 'fear',
           );
           this.canvas.hidden = false;
         } catch {
@@ -293,15 +329,17 @@ export class Station {
         }
       }
     } else this.fallback();
-    const fallbackX = this.id === 2 ? 12 : this.poster?.includes('guy') ? 22 : 13.5;
+    const fallbackX = this.id === 2 ? 12 : this.id === 1 ? 22 : 13.5;
     const x = lens?.x ?? fallbackX + ((this.id ? 41 : 58) - fallbackX) * this.slide;
-    const y = lens?.y ?? (lit ? 50 : this.id === 2 ? 40 : this.poster?.includes('guy') ? 42 : 46);
+    const y = lens?.y ?? (lit ? 50 : this.id === 2 ? 40 : this.id === 1 ? 42 : 46);
     this.light.style.left = x + '%';
     this.light.style.top = y + '%';
     this.light.style.width = 22 - this.slide * 11 + '%';
-    // No WebGL work at rest. Limit shimmer while the recognizer is running.
+    // Refresh idle flow only on a visible yellow ring.
     clearTimeout(this.redraw);
     if (this.returnAt) this.refresh();
+    else if (!lit && this.battery.yellow && lens && !reduced.matches && !document.hidden)
+      this.redraw = setTimeout(() => this.refresh(), 95);
     else if (lit)
       this.redraw = setTimeout(
         () => this.refresh(),

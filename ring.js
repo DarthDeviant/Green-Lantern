@@ -53,17 +53,84 @@ export function studio() {
   env.needsUpdate = true;
   return (lighting = env);
 }
+// Use object-space coordinates so the moving plasma stays inside the actual
+// inlays while the ring turns. The crown and lens are lathed around local Y.
+export function energize(model) {
+  const clock = { value: 0 },
+    power = { value: 0 };
+  const treated = new Set();
+  model.traverse((mesh) => {
+    const mat = mesh.material;
+    if (
+      !mat ||
+      treated.has(mat) ||
+      !['Emerald lens', 'Malachite enamel'].includes(mat.name)
+    )
+      return;
+    treated.add(mat);
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.flowClock = clock;
+      shader.uniforms.flowPower = power;
+      shader.vertexShader =
+        'varying vec3 flowPosition;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nflowPosition=position;',
+        );
+      shader.fragmentShader =
+        `
+        varying vec3 flowPosition;
+        uniform float flowClock,flowPower;
+        float plasma(vec2 p, float t){
+          vec2 q=p;
+          q.y+=.30*sin(2.7*p.x-t)+.16*cos(4.*p.y+t*.8);
+          q.x+=.29*cos(3.1*q.y+t*.7)+.12*sin(5.4*p.x-t);
+          float a=sin(4.*q.y+2.*q.x-t*1.3)+.52*sin(8.*q.y-2.*q.x+t*.6);
+          float b=cos(6.*q.x+3.*q.y-t)+.64*cos(8.*q.y+t*.85);
+          return .23+.24*sin(4.*q.x-2.*q.y-t)+.88*exp(-5.*a*a)+1.7*exp(-68.*a*a)+.4*exp(-12.*b*b);
+        }
+      ` +
+        shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `
+        #include <emissivemap_fragment>
+        vec3 fp=flowPosition;
+        vec2 p = fp.y>10. ? fp.xz : vec2(abs(fp.x)-fp.z,fp.y);
+        float t=flowClock;
+        float stream=plasma(p*.18,t);
+        vec3 fire=mix(vec3(1.,.41,.004),vec3(1.,.91,.1),smoothstep(.1,2.1,stream));
+        totalEmissiveRadiance+=fire*(.075+stream*(.73+.55*flowPower));
+        diffuseColor.rgb*=.56;
+        #ifdef USE_COLOR
+          totalEmissiveRadiance *= pow(vColor.r, 1.55);
+        #endif
+      `,
+        );
+    };
+  });
+  return (t, strength) => {
+    clock.value = t;
+    power.value = strength;
+  };
+}
+
 let inspector, lastDraw;
 export async function initRing(id = 0) {
-  const guy = Number(id) === 1,
+  const red = id === 4,
+    fear = id === 3,
+    guy = id === 1 || fear,
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      legacy
-        ? './models/GildedEmerald.glb?v=16'
-        : guy
-          ? './assets/Gardner.glb?v=5'
-          : './assets/Emerald.glb',
+      red
+        ? './assets/Rage.glb'
+        : fear
+          ? './assets/Sinestro.glb?v=27'
+          : legacy
+            ? './models/GildedEmerald.glb?v=16'
+            : guy
+              ? './assets/Gardner.glb?v=5'
+              : './assets/Emerald.glb?v=27',
       import.meta.url,
     ).href,
   );
@@ -72,7 +139,8 @@ export async function initRing(id = 0) {
   const scene = new T.Scene();
   scene.environment = studio();
   scene.environmentIntensity = 1.03;
-  const camera = new T.OrthographicCamera(-21, 21, 21, -21, 1, 200);
+  const half = red ? 32 : 21;
+  const camera = new T.OrthographicCamera(-half, half, half, -half, 1, 200);
   camera.position.z = 70;
   const rig = new T.Group();
   scene.add(rig);
@@ -108,15 +176,32 @@ export async function initRing(id = 0) {
   light(0xfff4e4, 2.3, 4, 7, 6);
   light(0xbcffdf, 1.6, -4, 2, -4);
   light(0xe1f2ff, 0.78, -4, -2, 3);
-  const key = new T.PointLight(0x21ff66, 0, 24);
+  const key = new T.PointLight(red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
   key.position.z = 19;
   rig.add(key);
-  const edge = new T.DirectionalLight(0x42ff76, 0);
+  const edge = new T.DirectionalLight(red ? 0xff2c31 : 0x42ff76, 0);
   edge.position.set(3, -1, -4);
   scene.add(edge);
+  // Keep the dark returns of each optical step readable under power.
+  if (id === 0 && lens.vertexColors) {
+    lens.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.r;',
+      );
+    };
+  }
+  const updateFlow = fear ? energize(model) : null;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  function animate(power = 0) {
+    if (!updateFlow) return 0;
+    const tick = still.matches ? 0 : Math.floor(performance.now() / 48);
+    updateFlow(tick * 0.064, power);
+    return tick;
+  }
   let previous;
   function frame(pitch, yaw, roll = 0, power = 0, size = 640, wear = false) {
-    const id = [pitch, yaw, roll, power, size, wear].join(',');
+    const id = [pitch, yaw, roll, power, size, wear, animate(power)].join(',');
     const renderer = (inspector ??= new T.WebGLRenderer({
       alpha: true,
       antialias: true,
@@ -136,16 +221,24 @@ export async function initRing(id = 0) {
     key.intensity = power ** 2 * 120;
     lens.emissive.setRGB(
       0.005 + power ** 5 * 0.35,
-      (guy ? 0.001 : 0.018) + power ** 2 * (guy ? 0.45 : 1.6),
-      0.003 + power ** 2 * (guy ? 0.03 : 0.36),
+      (guy ? 0.001 : 0.26) + power ** 2 * (guy ? 0.45 : 1.6),
+      (guy ? 0.003 : 0.076) + power ** 2 * (guy ? 0.03 : 0.36),
     );
     enamel.emissive.setRGB(
       0,
       (legacy ? 0.008 : guy ? 0.002 : 0) + power * 0.092,
       (legacy ? 0.004 : 0) + power * 0.011,
     );
+    if (fear) {
+      lens.emissive.setRGB(0.32 + power * 1.48, 0.23 + power * 1.04, 0.003);
+      enamel.emissive.setRGB(0.042 + power * 0.31, 0.029 + power * 0.22, 0);
+    }
+    if (red) {
+      lens.emissive.setRGB(0.58 + power * 2.5, 0.006 + power ** 3 * 0.19, 0.018 + power * 0.055);
+      enamel.emissive.setRGB(0.073 + 0.31 * power, 0.001, 0.004);
+    }
     if (legacy) lens.emissive.setRGB(0.18, 0.44 + power * 2, 0.3 + power * 0.55);
-    const cinematic = !legacy && !guy && !wear && power > 0;
+    const cinematic = !red && !legacy && !guy && !wear && power > 0;
     scene.environmentIntensity = cinematic ? 0.31 : 0.8;
     edge.intensity = cinematic ? 7 : 0;
     renderer.toneMappingExposure = cinematic ? 0.86 : 1.02;
@@ -153,5 +246,6 @@ export async function initRing(id = 0) {
     return renderer.domElement;
   }
   frame.model = model;
+  frame.animate = animate;
   return frame;
 }

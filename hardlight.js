@@ -1,3 +1,4 @@
+import { loadVessel, projectVessel } from './blood.js?v=27';
 import * as T from './assets/three.js?v=5';
 const pi = Math.PI,
   tau = 2 * pi;
@@ -43,7 +44,7 @@ void main(){
 const fragmentShader = `
 uniform sampler2D grain;
 uniform vec2 origin;
-uniform float clock,fill,release,variant,shell,pane,quilt,corruption;
+uniform float clock,fill,release,variant,shell,pane,quilt,corruption,heat;
 varying vec3 pos, eye, n;
 float noise(vec2 p){return texture2D(grain,p/128.).r;}
 float cloud(vec2 p){
@@ -111,7 +112,16 @@ void main(){
  }
  // A moving boundary in the existing volume brings out gold filaments
  // first. Remap the radiance so the panes and bright edges keep their depth.
- if(corruption>0.){
+ if(corruption<0.){
+    float l=max(color.g,color.b);
+    float hot=smoothstep(.77,1.28,l);
+    color=vec3(l*1.43,l*.036,l*.078)+vec3(.21,.61,.4)*hot;
+ }else if(variant==3.){
+    // Solid fear energy. Fissures belong only to Guy's transition.
+    float l=max(color.g,color.b);
+    color=vec3(1.25*l,l*(.72+.17*glass+.08*shell),.033*l)
+          + vec3(.11,.24,.67)*smoothstep(.73,1.23,l);
+ }else if(corruption>0.){
     float field=clamp(.57*ch+.43*wave+.11*(edge-.5),.0,1.);
     float vein=smoothstep(.82,1.12,corruption+field*.62);
     float amount=mix(corruption,vein,.58);
@@ -120,6 +130,22 @@ void main(){
     vec3 gold=vec3(value*1.18,value*(.78+.16*glass),value*(.038+.086*glass));
     gold+=white*vec3(.12,.21,.63);
     color=mix(color,gold,amount);
+    // Narrow fissures locked to object space run through each moving volume.
+    vec2 p=pos.xy+pos.z*vec2(.51,-.65);
+    float ridge=cloud(p*5.+cloud(p*13.)*.46);
+    float line=1.-smoothstep(.006,.035,abs(ridge-.48));
+    float filament=line*smoothstep(.02,.6,corruption)*smoothstep(.1,.85,corruption+field*.29);
+    color=mix(color,vec3(1.5,.96,.07),filament);
+    a=max(a,.88*filament);
+ }
+ // Short scarlet threads run along a few seams, leaving the glass green.
+ if(heat>0.){
+    vec2 local=pos.xy+pos.z*vec2(.63,-.37);
+    float ridge=noise(local*8.+.36*noise(local*18.));
+    float line=1.-smoothstep(.003,.025,abs(ridge-.51));
+    float hot=line*smoothstep(.49,.72,ch+.09*heat)*heat;
+    color=mix(color,vec3(1.55,.085,.042),hot);
+    a=max(a,hot*.84);
  }
  gl_FragColor=vec4(color,a);
 }`;
@@ -135,6 +161,7 @@ function makeGrain() {
 }
 const shared = {
   corruption: { value: 0 },
+  heat: { value: 0 },
   flexion: { value: 0 },
   inside: { value: 1 },
   origin: { value: new T.Vector2() },
@@ -151,7 +178,12 @@ function jade(shell = 0, pane = 0, quilt = 0) {
     transparent: true,
     depthWrite: !pane,
     side: T.DoubleSide,
-    uniforms: { ...shared, shell: { value: shell }, pane: { value: pane }, quilt: { value: quilt } },
+    uniforms: {
+      ...shared,
+      shell: { value: shell },
+      pane: { value: pane },
+      quilt: { value: quilt },
+    },
   });
 }
 const green = jade(),
@@ -440,7 +472,8 @@ function loft(parent, rows, quilt = false) {
       const a = (tau * i) / steps,
         xx = x + w * Math.cos(a);
       let p = 0;
-      if (quilt) p = 0.025 * (Math.abs(Math.sin(15 * (xx + y)) * Math.sin(15 * (xx - y))) ** 0.5 - 0.43);
+      if (quilt)
+        p = 0.025 * (Math.abs(Math.sin(15 * (xx + y)) * Math.sin(15 * (xx - y))) ** 0.5 - 0.43);
       pos.push(xx, y, z + (d + p) * Math.sin(a));
       if (j) {
         const m = j * steps + i,
@@ -828,8 +861,17 @@ function drill(g) {
   for (const y of [-0.442, -0.357, 0.123, 0.18]) circle(g, y, 0.31, 0.027);
   for (let i = 0; i < 12; i++) {
     const a = (i * pi) / 6;
-    box(g, 0.308 * Math.cos(a), -0.116, 0.308 * Math.sin(a), 0.055, 0.41, 0.097, 0.014, rim).rotation.y =
-      -a;
+    box(
+      g,
+      0.308 * Math.cos(a),
+      -0.116,
+      0.308 * Math.sin(a),
+      0.055,
+      0.41,
+      0.097,
+      0.014,
+      rim,
+    ).rotation.y = -a;
   }
   const bit = group(g, 0, 0.23);
   bit.userData.bit = true;
@@ -975,7 +1017,8 @@ function trussBridge(root) {
       box(brace, 0, 0, -s * 0.127, 0.031, 0.037, 0.254, 0.006);
       if (i !== 0) {
         const sign = Math.sign(i);
-        box(truss, x + sign * 0.15, 0.15, 0, 0.044, 0.49, 0.046, 0.006, rim).rotation.z = sign * 0.665;
+        box(truss, x + sign * 0.15, 0.15, 0, 0.044, 0.49, 0.046, 0.006, rim).rotation.z =
+          sign * 0.665;
       }
     }
     for (const d of [-1, 1])
@@ -1146,13 +1189,232 @@ function twinJets(root) {
     }
     planes.push(jet);
   }
-  root.userData.animate = (t, p) =>
+  root.userData.animate = (t, p, flight) =>
     planes.forEach((jet, i) => {
       const s = i ? 1 : -1;
-      jet.rotation.set(-0.28, s * (0.24 + 0.13 * Math.sin(t * 1.4)), -s * (0.375 + 0.07 * Math.sin(t)));
+      jet.rotation.set(
+        -0.28,
+        s * (0.24 + 0.13 * Math.sin(t * 1.4)),
+        -s * (0.375 + 0.07 * Math.sin(t)),
+      );
+      jet.rotation.y *= 1 - flight;
+      jet.rotation.z *= 1 - flight;
       jet.position.x = s * (0.25 + 0.214 * p);
       jet.position.y = 0.04 * Math.sin(1.66 * t + i * pi);
     });
+}
+
+// A faceted blade with a thick spine and a tapered edge. Each cross
+// section gives the two edges in the XY plane and the ridge height.
+function edgeBlade(parent, sections) {
+  const vertices = [],
+    triangles = [];
+  for (const [x, y, u, v, d] of sections) {
+    const n = vertices.length / 3;
+    vertices.push(x, y, 0, (x + u) / 2, (y + v) / 2, d, u, v, 0, (x + u) / 2, (y + v) / 2, -d);
+    if (n)
+      for (let j = 0; j < 4; j++) {
+        const a = n + j,
+          b = n + ((j + 1) % 4);
+        triangles.push(a - 4, b - 4, b, b, a, a - 4);
+      }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  g.setIndex(triangles);
+  g.computeVertexNormals();
+  add(parent, g);
+  tube(
+    parent,
+    sections.map(([x, y]) => [x, y, 0]),
+    0.009,
+    rim,
+  );
+}
+function fearGrip(parent, end) {
+  spun(parent, [
+    [0, -0.88],
+    [0.072, -0.81],
+    [0.045, -0.73],
+    [0.04, end - 0.08],
+    [0.071, end],
+    [0.02, end + 0.07],
+    [0, end + 0.07],
+  ]);
+  for (let i = 0; i < 9; i++) circle(parent, -0.74 + i * 0.045, 0.047, 0.009);
+  circle(parent, end - 0.07, 0.054, 0.014);
+}
+function scythe(root) {
+  const g = group(root, -0.23, 0);
+  g.rotation.z = 0.2;
+  fearGrip(g, 0.69);
+  edgeBlade(g, [
+    [-0.28, 0.53, -0.28, 0.53, 0],
+    [-0.13, 0.75, -0.13, 0.56, 0.054],
+    [0, 0.83, 0, 0.57, 0.085],
+    [0.33, 0.79, 0.29, 0.54, 0.065],
+    [0.63, 0.63, 0.53, 0.45, 0.05],
+    [0.88, 0.39, 0.74, 0.29, 0.04],
+    [1.04, 0.09, 0.96, 0.05, 0.026],
+    [1.12, -0.23, 1.12, -0.23, 0],
+  ]);
+  axle(g, 0, 0.68, 0, 0.105, 0.17, rim);
+  axle(g, 0, 0.68, 0.09, 0.065, 0.03);
+}
+function trident(root) {
+  fearGrip(root, 0.24);
+  for (const s of [-1, 0, 1]) {
+    const g = group(root, s * 0.35, s ? -0.13 : 0);
+    if (s)
+      tube(
+        root,
+        [
+          [0, 0.15, 0],
+          [s * 0.27, 0.23, 0],
+          [s * 0.35, 0.42, 0],
+          [s * 0.35, 0.53, 0],
+        ],
+        0.044,
+      );
+    else
+      tube(
+        g,
+        [
+          [0, 0.23, 0],
+          [0, 0.45, 0],
+          [0, 0.64, 0],
+        ],
+        0.045,
+      );
+    edgeBlade(g, [
+      [0, 0.56, 0, 0.56, 0],
+      [-0.117, 0.49, 0.117, 0.49, 0.038],
+      [-0.069, 0.71, 0.069, 0.71, 0.076],
+      [0, 0.94, 0, 0.94, 0],
+    ]);
+  }
+  oval(root, 0, 0.29, 0, 0.1, 0.135, 0.086, rim);
+}
+function throwingStar(root) {
+  const g = group(root);
+  add(g, new T.TorusGeometry(0.248, 0.09, 12, 48), green);
+  add(g, new T.TorusGeometry(0.17, 0.022, 8, 48), rim);
+  for (let j = 0; j < 6; j++) {
+    const arm = group(g);
+    arm.rotation.z = (j * tau) / 6;
+    edgeBlade(arm, [
+      [-0.15, 0.22, 0.16, 0.22, 0.062],
+      [-0.21, 0.38, 0.25, 0.46, 0.09],
+      [-0.21, 0.61, 0.09, 0.54, 0.06],
+      [-0.36, 0.84, -0.36, 0.84, 0],
+    ]);
+    axle(arm, 0, 0.32, 0, 0.039, 0.18, rim);
+  }
+  root.userData.animate = (t) => (g.rotation.z = -t * 1.7);
+}
+function warAxe(root) {
+  const g = group(root);
+  g.rotation.z = -0.36;
+  fearGrip(g, 0.71);
+  for (const s of [-1, 1]) {
+    const wing = group(g);
+    wing.scale.x = s;
+    edgeBlade(wing, [
+      [0, 0.55, 0, 0.33, 0.095],
+      [0.25, 0.62, 0.22, 0.28, 0.09],
+      [0.46, 0.83, 0.43, 0.055, 0.088],
+      [0.61, 0.64, 0.59, 0.18, 0.055],
+      [0.67, 0.45, 0.67, 0.45, 0],
+    ]);
+    tube(
+      wing,
+      [
+        [0.46, 0.83, 0],
+        [0.61, 0.64, 0],
+        [0.67, 0.45, 0],
+        [0.59, 0.18, 0],
+        [0.43, 0.055, 0],
+      ],
+      0.016,
+      rim,
+    );
+  }
+  axle(g, 0, 0.45, 0, 0.134, 0.214, rim);
+  axle(g, 0, 0.45, 0.11, 0.091, 0.038);
+}
+function morningStar(root) {
+  const g = group(root);
+  g.rotation.z = -0.29;
+  fearGrip(g, 0.29);
+  const head = group(g, 0, 0.443);
+  oval(head, 0, 0, 0, 0.302, 0.302, 0.302);
+  for (let j = -1; j <= 1; j++) {
+    const a = (j * pi) / 4;
+    circle(head, 0.3 * Math.sin(a), 0.302 * Math.cos(a), 0.016);
+    for (let k = 0; k < 8; k++) {
+      const pin = group(head);
+      pin.rotation.order = 'YXZ';
+      pin.rotation.y = ((k + j * 0.5) * tau) / 8;
+      pin.rotation.x = pi / 2 - a;
+      add(pin, new T.CylinderGeometry(0, 0.079, 0.232, 7), rim, 0, 0.391, 0);
+    }
+  }
+  root.userData.animate = (t) => (head.rotation.y = t * 0.91);
+}
+function cobra(root) {
+  for (let j = 0; j < 3; j++) {
+    const coil = add(
+      root,
+      new T.TorusGeometry(0.52 - j * 0.087, 0.119, 12, 54),
+      green,
+      0,
+      -0.68 + j * 0.113,
+      0,
+    );
+    coil.rotation.x = 1.18;
+  }
+  const neck = group(root, 0, -0.46);
+  tube(
+    neck,
+    [
+      [0.27, 0, 0.21],
+      [0.32, 0.19, 0],
+      [0.05, 0.41, -0.17],
+      [-0.08, 0.71, -0.2],
+      [0, 1.03, 0.02],
+    ],
+    0.147,
+  );
+  for (const s of [-1, 1]) {
+    const hood = oval(neck, s * 0.199, 0.79, -0.16, 0.221, 0.39, 0.116);
+    hood.rotation.z = -s * 0.42;
+    for (let i = 0; i < 5; i++)
+      tube(
+        neck,
+        [
+          [0, 0.42 + i * 0.087, 0],
+          [s * (0.2 + i * 0.035), 0.55 + i * 0.094, -0.038],
+          [s * (0.27 + i * 0.032), 0.65 + i * 0.097, -0.103],
+        ],
+        0.014,
+        rim,
+      );
+    oval(neck, s * 0.118, 1.1, 0.205, 0.044, 0.027, 0.033, rim);
+    add(neck, new T.CylinderGeometry(0.036, 0, 0.163, 8), rim, s * 0.104, 0.894, 0.24);
+    tube(
+      neck,
+      [
+        [0, 0.887, 0.27],
+        [0, 0.769, 0.344],
+        [s * 0.06, 0.709, 0.433],
+      ],
+      0.008,
+      rim,
+    );
+  }
+  oval(neck, 0, 1.053, 0.125, 0.195, 0.16, 0.204);
+  oval(neck, 0, 0.819, 0.16, 0.137, 0.046, 0.123);
+  root.userData.animate = (t) => (neck.rotation.z = 0.154 * Math.sin(t * 1.7));
 }
 
 const build = [
@@ -1174,15 +1436,25 @@ const build = [
   twinBlades,
   brickWall,
   twinJets,
+  scythe,
+  trident,
+  throwingStar,
+  warAxe,
+  morningStar,
+  cobra,
 ];
 // Grip attachment points in each mesh's local space.
 const anchor = [
-  -0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83, -0.48, -0.72, -0.46,
-  -0.68, -0.6, -0.64,
+  -0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83, -0.48, -0.72,
+  -0.46, -0.68, -0.6, -0.64, -0.78, -0.78, -0.65, -0.72, -0.76, -0.7,
 ];
 
 export function initConstructs() {
-  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  const renderer = new T.WebGLRenderer({
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
   renderer.setClearColor(0x000000, 0);
   const canvas = renderer.domElement;
   canvas.id = 'hardlight';
@@ -1191,10 +1463,11 @@ export function initConstructs() {
   camera.position.z = 5;
   const scene = new T.Scene(),
     cache = [];
+  let vessel;
   let current = -1,
     jaws = [],
     bit;
-  function render(i, time, power, fade, yaw = 0, size = 448) {
+  function render(i, time, power, fade, yaw = 0, size = 448, flight = 0) {
     if (i !== current) {
       if (cache[current]) scene.remove(cache[current]);
       current = i;
@@ -1215,14 +1488,28 @@ export function initConstructs() {
     shared.fill.value = power;
     shared.release.value = fade;
     shared.flexion.value = 0;
-    shared.variant.value = i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
+    shared.variant.value = i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
     const o = cache[i];
+    const drift = 1 + shared.heat.value * Math.sin(time * 15) * 0.85;
     o.rotation.set(
-      0.052 * Math.sin(time * 1.4),
-      yaw * 0.6 + Math.sin(time * 1.12) * 0.167 + 0.4 * (1 - power),
-      0.029 * Math.sin(time * 1.5),
+      0.052 * Math.sin(time * 1.4) * drift,
+      yaw * 0.6 + Math.sin(time * 1.12) * 0.167 * drift + 0.4 * (1 - power),
+      0.029 * Math.sin(time * 1.5) * drift,
     );
-    o.children[0].userData.animate?.(time, power);
+    // -X is the nose of the car. Turn it into the lens as the jets bank away.
+    if (i === 12) {
+      o.children[0].children[0].rotation.set(
+        0.32 - 0.24 * flight,
+        0.59 + (pi / 2 - 0.59) * flight,
+        -0.06 * (1 - flight),
+      );
+    }
+    if (i === 12 || i === 17) {
+      o.rotation.x = o.rotation.x * (1 - flight) - (i === 17 ? 1.05 * flight : 0);
+      o.rotation.y *= 1 - flight;
+      o.rotation.z *= 1 - flight;
+    }
+    o.children[0].userData.animate?.(time, power, flight);
     if (bit) bit.rotation.y = time * 7;
     for (const jaw of jaws) jaw.rotation.x = -0.121 + 0.125 * Math.sin(time * 3.2);
     if (canvas.width !== size || canvas.height !== size) renderer.setSize(size, size, false);
@@ -1242,7 +1529,9 @@ export function initConstructs() {
   const wearCamera = camera.clone();
   const wearScenes = {};
   function wear(parts, w, h, time, power, fade, fidelity = false) {
-    const ratio = fidelity ? Math.min(2, 2048 / Math.max(w, h)) : Math.min(1.35, 1100 / Math.max(w, h));
+    const ratio = fidelity
+      ? Math.min(2, 2048 / Math.max(w, h))
+      : Math.min(1.35, 1100 / Math.max(w, h));
     const W = Math.round(w * ratio),
       H = Math.round(h * ratio);
     if (canvas.width !== W || canvas.height !== H) renderer.setSize(W, H, false);
@@ -1308,7 +1597,17 @@ export function initConstructs() {
     render,
     wear,
     canvas,
-    setCorruption(value) {
+    async prepareVessel() {
+      vessel ??= await loadVessel();
+    },
+    vessel(phase, time, size) {
+      if (!vessel) return false;
+      if (canvas.width !== size || canvas.height !== size) renderer.setSize(size, size, false);
+      projectVessel(renderer, camera, vessel, phase, time);
+      return true;
+    },
+    setCorruption(value, heat = 0) {
+      shared.heat.value = heat;
       shared.corruption.value = value;
     },
   };

@@ -54,6 +54,7 @@
         margin: 0;
         letter-spacing: -0.04em;
       }
+      [hidden] {display:none!important}
       nav {
         gap: 5px;
       }
@@ -124,6 +125,27 @@
           width: 100%;
         }
       }
+      nav {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      body.red {
+        background: radial-gradient(ellipse at 50% 42%, #380913, #080203 68%);
+        color: #fff2ed;
+      }
+      .red :is(button, a) {
+        border-color: #863943;
+        background: #190609;
+        color: #ffdada;
+      }
+      .red button[aria-pressed='true'],
+      .red a {
+        background: #fb505b;
+        color: #210002;
+      }
+      .red :is(footer, #status) {
+        color: #facbc9;
+      }
     </style>
   </head>
   <body>
@@ -133,7 +155,10 @@
           <img src="../assets/mark.svg" width="36" alt="" />
           <h1>Model study</h1>
         </article>
-        <nav><button>Guy’s lantern</button><button>2011 lantern</button><button>2011 ring</button></nav>
+        <nav>
+          <button>Guy’s lantern</button><button>2011 lantern</button><button>2011 ring</button
+          ><button hidden>Red ring</button><button hidden>Red lantern</button>
+        </nav>
       </header>
       <section>
         <span id="status" role="status">Loading…</span
@@ -142,11 +167,12 @@
       <footer>
         Drag to rotate · Scroll to zoom
         <article>
-          <button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button
-          ><button id="reset">Reset</button><a download>Download GLB ↓</a>
+          <button id="out" aria-label="Zoom out">−</button
+          ><button id="in" aria-label="Zoom in">+</button><button id="reset">Reset</button
+          ><a download>Download GLB ↓</a>
         </article>
       </footer>
     </main>
-    <script type="module" src="preview.js?v=16"></script>
+    <script type="module" src="preview.js?v=27"></script>
   </body>
 </html>

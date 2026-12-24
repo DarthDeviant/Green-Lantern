@@ -1,5 +1,5 @@
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=16';
+import { studio } from '../ring.js?v=27';
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status');
 const scene = new T.Scene(),
@@ -39,16 +39,30 @@ function redraw() {
 }
 function reset() {
   zoom = 1;
-  rig.rotation.set(index === 2 ? 0.425 : 0.08, index === 2 ? -0.52 : -0.37, 0, 'XYZ');
+  rig.rotation.set(
+    index === 3 ? -0.425 : index === 2 ? 0.425 : 0.08,
+    index === 2 || index === 3 ? -0.52 : -0.37,
+    0,
+    'XYZ',
+  );
   redraw();
 }
-const models = ['DarkLantern', 'PrismLantern', 'GildedEmerald'];
+const models = ['DarkLantern', 'PrismLantern', 'GildedEmerald', 'Rage', 'RedLantern'];
+let collected = false;
+try {
+  collected = JSON.parse(localStorage.getItem('lantern-corps-v1'))?.unlocked?.includes('rage');
+} catch {}
+for (const b of document.querySelectorAll('nav button:nth-child(n+4)')) b.hidden = !collected;
 const cache = [];
 async function choose(i) {
   index = i;
-  const path = './' + models[i] + '.glb';
-  document.querySelector('a').href = path + '?v=16';
-  document.querySelectorAll('nav button').forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  document.body.classList.toggle('red', i >= 3);
+  document.querySelector('header img').src = i >= 3 ? '../assets/rage.svg' : '../assets/mark.svg';
+  const path = (i === 3 ? '../assets/' : './') + models[i] + '.glb';
+  document.querySelector('a').href = path + '?v=27';
+  document
+    .querySelectorAll('nav button')
+    .forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   rig.clear();
   model = null;
   canvas.hidden = true;
@@ -58,10 +72,11 @@ async function choose(i) {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.toneMapping = T.ACESFilmicToneMapping;
     }
-    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=16'));
+    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=27'));
     if (i !== index) return;
     model = loaded.scene;
-    model.scale.setScalar([5.25, 5.88, 55][i]);
+    model.scale.setScalar([5.25, 5.88, 55, 40, 5.95][i]);
+    if (i === 3) model.position.y = -0.245;
     rig.add(model);
     reset();
     canvas.hidden = false;
@@ -104,4 +119,5 @@ canvas.onkeydown = (e) => {
   }
 };
 new ResizeObserver(redraw).observe(canvas.parentNode);
-choose(Math.max(0, models.indexOf(location.hash.slice(1))));
+const initial = models.indexOf(location.hash.slice(1));
+choose(initial > 0 && (initial < 3 || collected) ? initial : 0);

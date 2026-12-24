@@ -2,6 +2,11 @@ import { audioContext } from './access.js?v=16';
 
 // The two short transients come from the supplied tool-forming sequence.
 // A continuous low, beating resonance bridges any length of hold.
+import { calls } from './calls.js';
+let pendingReport,
+  pan,
+  speechEnd = 0,
+  distortion = 0;
 let ac,
   master,
   active,
@@ -22,18 +27,36 @@ export function unlock() {
       active = charging = null;
       master = ac.createGain();
       master.gain.value = 0.68;
-      master.connect(ac.destination);
-      for (const name of ['dock', 'undock', 'charge', 'snap', 'depleted']) {
+      pan = ac.createStereoPanner();
+      pan.connect(ac.destination);
+      master.connect(pan);
+      for (const name of [
+        'dock',
+        'undock',
+        'charge',
+        'snap',
+        'depleted',
+        'console',
+        'afraid',
+        'heartbeat',
+      ]) {
         fetch('./assets/' + name + '.wav')
           .then((r) => r.arrayBuffer())
           .then((bytes) => ac.decodeAudioData(bytes))
           .then((b) => {
             clips[name] = b;
+            if (name === waiting && !muted) playWarning();
+            if (name === 'console' && pendingReport) {
+              const args = pendingReport;
+              pendingReport = null;
+              report(...args);
+            }
             // A first tap may have started the hum before decoding finished.
             if (name === 'dock' && charging) sample(name, charging.bus, 1, 0.84, charging.start);
             if (active) {
               if (name === 'charge') sample(name, active.bus, active.rate, 0.79, active.start);
-              else if (name === 'snap') sample(name, active.bus, active.snapRate, 0.38, active.seal);
+              else if (name === 'snap')
+                sample(name, active.bus, active.snapRate, 0.38, active.seal);
             }
           })
           .catch(() => {}); // Resonance still works if samples are unavailable.
@@ -86,8 +109,9 @@ export function wake() {
   sample('snap', master, 0.67, 0.22, ac.currentTime);
 }
 const speeds = [0.93, 1.06, 0.97, 1.1, 0.89, 0.95];
-export const formationTime = (choice) => 1610 / speeds[choice];
+export const formationTime = (choice) => 1610 / speeds[choice % 6];
 export function energize(choice) {
+  choice %= 6;
   release(false);
   if (!ac || muted) return;
   const start = ac.currentTime,
@@ -195,7 +219,12 @@ export function chargeProgress(fraction) {
   const t = ac.currentTime;
   // Leave room for speech while the microphone is open.
   hum.gain.setTargetAtTime((manual ? 0.82 : 0.48) * (0.78 + 0.42 * fraction), t, 0.1);
-  for (const osc of tones) osc.detune.setTargetAtTime(fraction * 210, t, 0.12);
+  for (const osc of tones)
+    osc.detune.setTargetAtTime(
+      fraction * 210 - distortion * 440 + distortion * 95 * Math.sin(t * 17),
+      t,
+      0.12,
+    );
 }
 export function stopCharging() {
   if (!charging) return;
@@ -226,4 +255,109 @@ export function impact(repair) {
     resonance(master, t, 145, 28, 0.35, 0.5);
     sample('snap', master, 0.57, 0.84, t);
   }
+}
+
+export function spatial(x, stain) {
+  if (!ac) return;
+  distortion = stain;
+  pan.pan.setTargetAtTime(Math.max(-0.78, Math.min(0.78, (x - 0.5) * 1.6)), ac.currentTime, 0.08);
+}
+export function cue(type, x = 0.5) {
+  if (!ac || muted) return;
+  const t = ac.currentTime,
+    b = ac.createStereoPanner();
+  b.pan.value = Math.min(1, Math.max(-1, x * 2 - 1));
+  b.connect(master);
+  const flight = type === 'wind';
+  if (flight || type === 'fear') {
+    const s = ac.createBufferSource(),
+      f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    s.buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const a = s.buffer.getChannelData(0);
+    for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
+    f.type = 'bandpass';
+    f.frequency.value = flight ? 300 : 2500;
+    f.frequency.exponentialRampToValueAtTime(flight ? 1300 : 600, t + 1.6);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.29, t + 0.44);
+    g.gain.linearRampToValueAtTime(0, t + 1.9);
+    s.connect(f).connect(g).connect(b);
+    s.start();
+    return;
+  }
+  const hit = type === 'hit';
+  resonance(b, t, hit ? 185 : 960, hit ? 38 : 65, 0.23, 0.31);
+  resonance(b, t, hit ? 330 : 1540, hit ? 67 : 178, 0.085, 0.23);
+  sample('snap', b, hit ? 0.51 : 1.4, 0.25, t);
+}
+let warning,
+  waiting = false;
+export function stopWarning() {
+  waiting = false;
+  warning?.stop();
+  if (warning) speechEnd = 0;
+  warning = null;
+}
+export function warn(rage = false) {
+  unlock();
+  if (!ac || muted) return;
+  if (rage) {
+    waiting = 'heartbeat';
+    if (clips.heartbeat) playWarning();
+    return;
+  }
+  cue('fear');
+  const t = ac.currentTime;
+  resonance(master, t, 89, 32, 0.27, 2.7);
+  waiting = 'afraid';
+  if (clips.afraid) playWarning();
+}
+function playWarning() {
+  const key = waiting;
+  waiting = false;
+  const t = ac.currentTime;
+  warning = ac.createBufferSource();
+  warning.buffer = clips[key];
+  warning.connect(master);
+  warning.start(t + 0.12);
+  if (key === 'afraid') speechEnd = t + 3.28;
+}
+export function speaking() {
+  return !!ac && ac.currentTime < speechEnd;
+}
+export function report(key, percent) {
+  if (!ac || muted) return;
+  if (!clips.console) {
+    pendingReport = [key, percent];
+    return;
+  }
+  if (speaking() && key !== 'level') return;
+  const n = Math.max(0, Math.min(100, Math.ceil(percent || 0)));
+  const words =
+    key === 'level'
+      ? ['level', ...(n <= 20 || n % 10 === 0 ? [n] : [n - (n % 10), n % 10]), 'percent']
+      : [key];
+  let t = Math.max(ac.currentTime, speechEnd) + 0.02;
+  const rate = key === 'fear' ? 0.76 : 0.96;
+  for (const word of words) {
+    const [offset, length] = calls[word];
+    const s = ac.createBufferSource(),
+      g = ac.createGain();
+    s.buffer = clips.console;
+    s.playbackRate.value = rate;
+    g.gain.value = key === 'fear' ? 0.36 : 0.98;
+    s.connect(g).connect(master);
+    s.start(t, offset, length);
+    if (key === 'fear') {
+      cue('fear');
+      const delay = ac.createDelay(),
+        wet = ac.createGain();
+      delay.delayTime.value = 0.13;
+      wet.gain.value = 0.38;
+      g.connect(delay).connect(wet).connect(master);
+    }
+    t += length / rate + 0.015;
+  }
+  speechEnd = t + 0.24;
 }

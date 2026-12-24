@@ -69,11 +69,16 @@ function outline(mask, hand) {
 onmessage = async ({ data }) => {
   try {
     if (!segmenter) segmenter = await start();
-    let bounds;
+    let bounds, alpha;
     segmenter.segment(data.frame, (res) => {
-      bounds = outline(res.confidenceMasks[0], data.hand);
+      const mask = res.confidenceMasks[0];
+      bounds = outline(mask, data.hand);
+      const rgba = new Uint8ClampedArray(mask.width * mask.height * 4);
+      const confidence = mask.getAsFloat32Array();
+      for (let i = 0; i < confidence.length; i++) rgba[4 * i + 3] = (confidence[i] - 0.18) * 400;
+      alpha = new ImageData(rgba, mask.width, mask.height);
     });
-    postMessage({ bounds });
+    postMessage({ bounds, alpha }, [alpha.data.buffer]);
   } catch (error) {
     postMessage({ error: String(error) });
   } finally {
