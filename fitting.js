@@ -108,7 +108,7 @@ export class HandFit {
         }));
         const label = data.handedness[i]?.[0];
         return {
-          points,
+          points, index:i,
           center: lerpPoint(points[0], points[9], 0.75),
           label: label?.categoryName,
           confidence: label?.score ?? 0,
@@ -142,7 +142,7 @@ export class HandFit {
           this.pose = null;
           this.closing = null;
         }
-        return { pose: this.pose, other: hands[0].points, otherLabel: hands[0].label };
+        return { pose: this.pose, otherIndex:hands[0].index, other: hands[0].points, otherLabel: hands[0].label };
       }
       if (dt < 160) {
         this.vx = 0.5 * this.vx + (0.5 * (hands[0].center.x - center.x)) / Math.max(dt, 12);
@@ -203,7 +203,7 @@ export class HandFit {
       m.closed = time - this.closing >= 48;
     }
     this.pose = m;
-    return { pose: m, ring: hand.points, other: hands[1]?.points, otherLabel: hands[1]?.label };
+    return { pose: m, ring: hand.points, otherIndex:hands[1]?.index, other: hands[1]?.points, otherLabel: hands[1]?.label };
   }
 }
 

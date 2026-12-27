@@ -1,4 +1,4 @@
-import { impact } from './sound.js?v=24';
+import { impact } from './sound.js?v=32';
 const TAU = Math.PI * 2;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

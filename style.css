@@ -1115,7 +1115,7 @@ video {
 .gardner .item {
   filter: var(--construct-tint, brightness(1.16) saturate(1.12));
 }
-.stage canvas#hardlight {
+.stage canvas#hardlight, .stage canvas#second-light {
   transform-origin: top left;
   pointer-events: none;
   inset: 0 auto auto 0;
@@ -1949,7 +1949,7 @@ body.gardner {
 .gardner .expanded:before,
 .gardner .landscape,
 .gardner .primary,
-.gardner:not(.sinestro, .rage, .hope) .brand img {
+.gardner:not(.sinestro, .rage, .hope, .avarice) .brand img {
   filter: var(--hue);
 }
 .gardner :is(.choice, .rings button)[aria-pressed='true'] {
@@ -2427,7 +2427,7 @@ body.rage {
   -webkit-text-fill-color: currentColor;
 }
 .rage .choice .item { filter: none; }
-.hope .choice .item {
+.avarice .choice .item, .hope .choice .item {
   filter: var(--construct-tint);
 }
 #station[data-lamp='fear'] {
@@ -2641,3 +2641,33 @@ body.hope, #station[data-lamp='hope'] {
 .rage #purify:hover {
   border-color: #92ddff;
 }
+#lanterns [data-corps='avarice'] { color:#ffab55 }
+body.avarice, #station[data-lamp='avarice'] {
+  --accent:#ffab55; --green:var(--accent); --line:#ff8a303d;
+  --hue:hue-rotate(-117deg); --tint:#241003;
+}
+body.avarice {background:#100903}
+.avarice .brand img {filter:drop-shadow(0 0 10px #ff7a1685)}
+.avarice .primary, .avarice #bar div {filter:none; background:var(--accent); color:#241003}
+.avarice h1 {filter:none; color:#ffe4ba; -webkit-text-fill-color:currentColor}
+.avarice .choice[aria-pressed='true'] {color:#ffe9c5}
+.avarice .choice[aria-pressed='true']:before {filter:none; background:linear-gradient(110deg,#612908,#241003)}
+#station[data-lamp='avarice'] #charger {background:radial-gradient(ellipse at 70% 49%,#643102,#130901 80%)}
+#station[data-lamp='avarice'] :is(.fallback,.fallback:before) {
+  background:url(assets/avarice-battery.png) no-repeat 78% 50% / auto 97%;
+}
+#station[data-lamp='avarice'] #charger.connected .fallback {background-image:none}
+#station[data-lamp='avarice'] #charger.connected .fallback:before {background-position:center; filter:drop-shadow(0 0 1.2rem #ff6500)}
+#station[data-lamp='avarice'] :is(.bloom,#lens-light) {filter:hue-rotate(-117deg)}
+#station[data-lamp='avarice'] #charger:before {background:radial-gradient(ellipse at 65% 50%,#ff91175e,transparent 59%)}
+.pair-bar, .ring-panel>div { display:flex; gap:8px; margin:12px 0; }
+.pair-bar button, .ring-panel button {
+  flex:1; gap:7px; min-height:37px; border:1px solid var(--line); border-radius:6px;
+  color:inherit; background:#ffffff05; font-size:13px; font-weight:600;
+}
+.pair-bar svg { width:18px; height:18px; stroke:var(--accent); fill:none; stroke-width:1.6 }
+.pair-bar button:is(:hover,[aria-expanded=true]), .ring-panel button:hover { border-color:var(--accent); color:var(--accent) }
+.ring-panel { margin:10px 0; font-size:13px }
+.ring-panel label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:7px 0 }
+.ring-panel select { color:inherit; background:#101618; width:61%; border:1px solid var(--line); padding:7px; border-radius:5px; font:inherit }
+.ring-panel p { font-size:13px; line-height:1.5; color:#cedbd9; margin:9px 0 14px }

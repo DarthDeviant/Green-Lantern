@@ -1,10 +1,35 @@
-import { loadModel, capture } from './oath.js?v=27';
+import { loadModel, capture } from './oath.js?v=32';
 import { audioContext, initialAccess } from './access.js?v=16';
-import { speaking, unlock } from './sound.js?v=24';
+import { speaking, unlock } from './sound.js?v=32';
 
 // Keep the offline grammar and the visible guide together. The first phrase
 // is also the stable action name for alternative pronunciations.
 export const voiceGroups = [
+  [
+    'Ring AI',
+    [
+      'system status',
+      'identify yourself',
+      'ring status',
+      'status report',
+      'what ring am i wearing',
+    ],
+    ['time remaining', 'how long do i have', 'how much time is left'],
+    ['what should i do', 'give me advice', 'recommend a construct'],
+    ['which construct', 'what am i holding'],
+    ['list lanterns', 'what lanterns do i have'],
+  ],
+  [
+    'Dual wield',
+    ['dual wield', 'dual rings', 'two rings', 'second ring on'],
+    ['single ring', 'second ring off'],
+    ['switch second ring', 'other ring'],
+    ['next second construct', 'next power'],
+    ['hold second', 'hold second construct'],
+    ['release second', 'throw second'],
+    ['release both', 'throw both'],
+    ...['one', 'two', 'three', 'four', 'five', 'six'].map((n) => ['second construct ' + n]),
+  ],
   [
     'Navigation',
     ['voice guide', 'voice commands', 'show commands'],
@@ -39,7 +64,7 @@ export const voiceGroups = [
     ['previous', 'previous construct'],
     ['surprise me'],
     ['hold construct', 'hold it', 'project'],
-    ['release', 'dismiss', 'drop it'],
+    ['release', 'dismiss', 'drop it', 'throw', 'launch', 'let go'],
     ['constructs on'],
     ['constructs off'],
     ['aim left'],
@@ -72,6 +97,7 @@ export const voiceGroups = [
       'battery',
       'status',
       'how much power',
+      'report power levels',
       'what is my charge',
       "what's my charge",
       'what is my current charge',
@@ -85,6 +111,8 @@ export const voiceGroups = [
     ['pause oath', 'pause charging', 'pause microphone'],
     ['purify ring', 'restore guy', 'restore hal'],
     ['green lantern', 'green battery', 'hal lantern', "hal's lantern"],
+    ['orange lantern', 'orange battery'],
+    ['orange ring'],
     ['blue lantern', 'blue battery', 'hope lantern'],
     ['yellow lantern', 'yellow battery', 'sinestro lantern'],
     ['red lantern', 'red battery'],
@@ -170,7 +198,11 @@ const actions = [
   'star',
   'snake',
   'sickle',
-  'dove', 'heart', 'lotus', 'tree', 'light house',
+  'dove',
+  'heart',
+  'lotus',
+  'tree',
+  'light house',
   'battle ax',
   '[unk]',
 ];

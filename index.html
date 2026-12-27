@@ -7,12 +7,12 @@
     <title>Green Lantern Corps — Sector 2814</title>
     <meta
       name="description"
-      content="Wear a virtual power ring and forge thirty 3D constructs with your hands. Camera processing stays on your device."
+      content="Wear a virtual power ring and forge 42 3D constructs with your hands. Camera processing stays on your device."
     />
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" as="image" href="./assets/sector.png" />
     <link rel="preload" as="image" href="./assets/hero.png?v=31" />
-    <link rel="stylesheet" href="./style.css?v=31" />
+    <link rel="stylesheet" href="./style.css?v=32" />
   </head>
   <body>
     <svg width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0">
@@ -284,6 +284,19 @@
             </button>
           </div>
           <div class="choices" role="group" aria-label="Choose your construct"></div>
+          <div class="pair-bar">
+            <button id="pair" aria-expanded="false" aria-controls="offhand"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="6"/><circle cx="16" cy="12" r="6"/></svg>Dual wield</button>
+            <button id="ask" aria-expanded="false" aria-controls="advisor"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg>Ring AI</button>
+          </div>
+          <div id="offhand" class="ring-panel" hidden>
+            <label>Second ring<select id="pair-ring"></select></label>
+            <label>Construct<select id="pair-power"></select></label>
+            <p>Close each fist independently. In demo, use a second touch or hold Space. Release to throw. Both rings share power.</p>
+          </div>
+          <div id="advisor" class="ring-panel" hidden>
+            <p id="answer" role="status"></p>
+            <div><button data-query="system status">Status</button><button data-query="time remaining">Run time</button><button data-query="what should i do">Advice</button></div>
+          </div>
           <div class="menu-links">
             <button id="guide">
               <svg><use href="#hand" /></svg>Gesture guide<svg class="arrow">
@@ -306,6 +319,7 @@
           <button id="back-to-ring">Back to ring ↑</button>
         </div>
         <div id="lanterns" hidden role="group" aria-label="Choose a lantern">
+          <button data-corps="avarice" hidden><img src="./assets/avarice.svg" alt="" />Orange</button>
           <button data-corps="hope" hidden><img src="./assets/hope.svg?v=31" alt="" />Blue</button>
           <button data-corps="will"><img src="./assets/mark.svg" alt="" />Green</button>
           <button data-corps="rage" hidden><img src="./assets/rage.svg" alt="" />Red</button>
@@ -388,6 +402,6 @@
       <div id="details"></div>
       <button class="pill primary" id="ok">Got it</button>
     </dialog>
-    <script type="module" src="./app.js?v=31"></script>
+    <script type="module" src="./app.js?v=32"></script>
   </body>
 </html>

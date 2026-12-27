@@ -116,14 +116,14 @@ export function energize(model) {
 
 let inspector, lastDraw;
 export async function initRing(id = 0) {
-  const blue = id === 5 || id === 6,
+  const orange = id === 8, blue = id === 5 || id === 6,
     red = id === 4,
     fear = id === 3 || id === 7,
     guy = id === 1 || fear,
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      blue ? (id === 6 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=31') : red
+      orange ? './assets/Avarice.glb?v=32' : blue ? (id === 6 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=31') : red
         ? './assets/Rage.glb?v=31'
         : fear
           ? (id === 7 ? './assets/Sinestro2011.glb?v=31' : './assets/Sinestro.glb?v=31')
@@ -177,14 +177,14 @@ export async function initRing(id = 0) {
   light(0xfff4e4, 2.3, 4, 7, 6);
   light(0xbcffdf, 1.6, -4, 2, -4);
   light(0xe1f2ff, 0.78, -4, -2, 3);
-  const key = new T.PointLight(blue ? 0x7bd9ff : red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
+  const key = new T.PointLight(orange ? 0xff820c : blue ? 0x7bd9ff : red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
   key.position.z = 19;
   rig.add(key);
   const edge = new T.DirectionalLight(red ? 0xff2c31 : 0x42ff76, 0);
   edge.position.set(3, -1, -4);
   scene.add(edge);
   // Keep the dark returns of each optical step readable under power.
-  if ((id === 0 || blue || red) && lens.vertexColors) {
+  if ((id === 0 || blue || red || orange) && lens.vertexColors) {
     lens.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -243,7 +243,11 @@ export async function initRing(id = 0) {
       lens.emissive.setRGB(.036 + power * .1, .24 + power * .64, .46 + power * 1.08);
       enamel.emissive.setRGB(.007, .071 + power * .19, .135 + power * .29);
     }
-    const cinematic = !blue && !red && !legacy && !guy && !wear && power > 0;
+    if (orange) {
+      lens.emissive.setRGB(.79+power*1.6,.22+power*.47,.003);
+      enamel.emissive.setRGB(.28+power*.57,.06+power*.16,.002);
+    }
+    const cinematic = !orange && !blue && !red && !legacy && !guy && !wear && power > 0;
     scene.environmentIntensity = cinematic ? 0.31 : 0.8;
     edge.intensity = cinematic ? 7 : 0;
     renderer.toneMappingExposure = cinematic ? 0.86 : 1.02;

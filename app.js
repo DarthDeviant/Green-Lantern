@@ -1,17 +1,18 @@
 import { sampleFace, fitFace } from './face.js?v=16';
-import { Station } from './charging.js?v=31';
+import { Station } from './charging.js?v=32';
 import { activateAudio, initialAccess, video as videoConstraints } from './access.js?v=16';
-import { Fracture } from './damage.js?v=31';
-import { Battery } from './battery.js?v=31';
+import { Fracture } from './damage.js?v=32';
+import { Battery } from './battery.js?v=32';
 import { createTracker } from './detection.js?v=16';
-import { HandFit, Snaps } from './fitting.js?v=16';
-import * as sound from './sound.js?v=24';
+import { HandFit, Snaps } from './fitting.js?v=32';
+import { Offhand } from './dual.js?v=32';
+import * as sound from './sound.js?v=32';
 import { Coverage } from './coverage.js?v=22';
 import { Interaction, wearable } from './interaction.js?v=23';
 import { Megaphone } from './megaphone.js?v=23';
-import { Commands, commandName, voiceGroups, slots } from './commands.js?v=31';
-import { challenge, endChallenge, blast } from './fear.js?v=31';
-import { Effects, cracks, Launch, weave } from './effects.js?v=31';
+import { Commands, commandName, voiceGroups, slots } from './commands.js?v=32';
+import { challenge, endChallenge, blast } from './fear.js?v=32';
+import { Effects, cracks, Launch, weave, redFlare, throwable } from './effects.js?v=32';
 const launch = new Launch(),
   effects = new Effects();
 let voiceUntil = 0,
@@ -21,9 +22,9 @@ const action = new Interaction(),
 const snaps = new Snaps(),
   coverage = new Coverage();
 // The hidden vessel follows the regular blocks of six constructs.
-const vesselIndex = 36;
+const vesselIndex = 42;
 const powerIndex = (i = choice) =>
-  i === 6 ? vesselIndex : (battery.yellow ? 18 : battery.red ? 24 : battery.blue ? 30 : [6, 0, 12][ringId]) + i;
+  i === 6 ? vesselIndex : battery.powerFor(ringId,i);
 const barrier = () => powerIndex() === 2 || powerIndex() === 6;
 let noteUntil = 0;
 const $ = (selector) => document.querySelector(selector);
@@ -45,6 +46,7 @@ const sets = [
   ['Scythe', 'Trident', 'Throwing star', 'War axe', 'Morning star', 'Cobra'],
   ['Steel trap', 'Fire tornado', 'Wrecking ball', 'Bat wings', 'Buzz saw', 'Demon skull'],
   ['Peace dove', 'Healing heart', 'Guiding star', 'Lotus bloom', 'Lighthouse', 'Tree of life'],
+  ['Crown', 'Treasure chest', 'Fire opal', 'Grappling hook', 'Coin storm', 'Golden key'],
 ];
 let ringId = 0,
   guy = false,
@@ -52,7 +54,7 @@ let ringId = 0,
   projection;
 const art = sets.flat().map((_, i) => {
   const img = new Image();
-  img.src = './assets/power' + i + (i >= 24 ? '.png' : '.webp');
+  img.src = './assets/power' + i + (i >= 24 ? '.png?v=32' : '.webp');
   return img;
 });
 const remembered = [0, 0, 0];
@@ -78,22 +80,30 @@ const battery = new Battery(
     resetPower();
     snaps.reset();
   },
-  (restored, healed) => {
+  (restored, healed, found) => {
+    if (found) {
+      syncBrand();
+      station.tip.textContent = 'Orange lantern unlocked';
+      blast(false, false, true, false, true);
+      notice('MINE · Orange lantern unlocked');
+    }
     if (restored) {
       syncBrand();
       selectVisuals();
       resetPower();
       damage.reset();
-      blast(battery.yellow, battery.red, true, battery.blue);
+      blast(battery.yellow, battery.red, true, battery.blue, battery.orange);
     }
     recoveredUntil = performance.now() + 1800;
     waitForRelease = true;
     previewEnd = 0;
     holding = false;
-    pitch.textContent = healed ? 'Blue unlocked · Choose Blue again to wear the ring.' : defaultPitch;
+    pitch.textContent = found ? 'Orange unlocked · Select Orange to claim it.' : healed ? 'Blue unlocked · Choose Blue again to wear the ring.' : defaultPitch;
   },
 );
+const dual = new Offhand(battery, sets, art, canvas);
 const station = (battery.station = new Station(battery, () => {
+  sound.stopReply(); dual.reset();
   previewEnd = 0;
   holding = false;
   waitForRelease = true;
@@ -209,6 +219,7 @@ function switchRing(next) {
     if (battery.resisting) station.focus();
     return;
   }
+  if (dual.slot === next) dual.slot = ringId;
   remembered[ringId] = choice;
   damage.reset();
   station.release();
@@ -227,7 +238,7 @@ function switchRing(next) {
 }
 function prepare() {
   if (!projection) {
-    import('./hardlight.js?v=31')
+    import('./hardlight.js?v=32')
       .then((m) => {
         if (projection) return;
         projection = m.initConstructs();
@@ -255,6 +266,7 @@ function select(i) {
 $('#next').onclick = () => select(choice + 1);
 $('#previous').onclick = () => select(choice - 1);
 $('#toggle').onclick = () => {
+  dual.reset();
   enabled = !enabled;
   $('#toggle').setAttribute('aria-checked', enabled);
   resetPower();
@@ -312,7 +324,7 @@ function info(gestures) {
   $('#title').textContent = gestures ? 'Gesture guide' : 'How it works';
   $('#details').innerHTML = gestures
     ? '<p><strong>1. Wear the ring.</strong> Show the back of one open hand. Turn it over to see the underside of the ring. The ring will appear on your middle finger. Use Ring fit in the camera view to change fingers, size or position.</p><p><strong>2. Form a construct.</strong> Close that hand into a fist and hold it. Open it to release most constructs.</p><p><strong>3. Snap with either hand.</strong> Touch your thumb to your middle finger, then flick your middle finger into your palm. Keep both fingertips in view. Each snap selects the next construct.</p><p><strong>4. Expand your protection.</strong> Hold your fist closed for three seconds to grow Hal’s shield or Guy’s cube around you.</p><p><strong>5. Grab a construct.</strong> Keep the ring fist closed. Grip the floating blade or hammer with your other hand, then move that hand to wield it. Open it to release. Grab the band to wear it on that wrist.</p><p><strong>6. Wear both mitts.</strong> Hold a ring fist until the mitts form, then open both hands. Clench either fist to curl that mitt. Use Dismiss to remove the mitts or band.</p><p><strong>7. Speak through the megaphone.</strong> Hold your ring fist closed to broadcast. The mic is ready automatically when sound is on. Start at low volume or use headphones. Open your fist to stop broadcasting.</p><p><strong>8. Wear the muzzle.</strong> Select Guy’s muzzle and form it with a fist. Bring it up to your face or select Wear helmet. Open your hand once fitted. Dismiss removes it.</p><p>Lower both hands for a moment to change your ring hand.</p>'
-    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern and six unique constructs. Use Settings to choose Optimised or Fidelity graphics. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Select Charge ring for a top-up, or slide your ring into a lantern and speak the oath when you see Listening. Discovered lanterns stay here. To change Corps, choose an available lantern and recite its oath or select Transform without oath. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. The camera stops after this check. Voice commands listen locally by default. Toggle the microphone in the header to turn commands off. Say “voice guide” for the command list. During the oath say “pause charging” or “disconnect”. Use “ring” before commands while broadcasting. Audio plays locally without recording. Stop the camera to end the session.</p>';
+    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern and six unique constructs. Use Settings to choose Optimised or Fidelity graphics. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs. Release the saw or star during a swipe to throw it. Release the cobra or tornado to strike toward the camera. Let the dove go to see it fly.</p><p><strong>Dual wield.</strong> Choose another bearer and a construct below the cards. Show the main hand first. Close each fist separately. In demo mode, hold Space or use a second touch to control the other ring. Say “hold second” or “release second”.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Select Charge ring for a top-up, or slide your ring into a lantern and speak the oath when you see Listening. Discovered lanterns stay here. To change Corps, choose an available lantern and recite its oath or select Transform without oath. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. The camera stops after this check. Voice commands listen locally by default. Toggle the microphone in the header to turn commands off. Say “voice guide” for the command list. During the oath say “pause charging” or “disconnect”. Use “ring” before commands while broadcasting. Audio plays locally without recording. Stop the camera to end the session.</p>';
   const guideButton = document.createElement('button');
   guideButton.className = 'shortcut';
   guideButton.textContent = 'Open voice guide';
@@ -423,6 +435,7 @@ $('#done').onclick = () => panel(false);
 new ResizeObserver(() => {
   if (mode === 'camera') {
     pose = null;
+    dual.fit.reset();
     action.reset();
     fitter.reset();
   }
@@ -434,6 +447,7 @@ new ResizeObserver(() => {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 }).observe(stage);
 function setMode(value) {
+  dual.reset(); dual.fit.reset();
   mode = stage.dataset.mode = value;
   station.release();
   if (['demo', 'loading'].includes(mode)) prepare();
@@ -523,7 +537,7 @@ function showDemo() {
   if (poseId() === 2) {
     targetX = demoX = 0.5;
     targetY = demoY = [0.59, 0.65, 0.59, 0.66, 0.63, 0.64][choice];
-  } else if (battery.yellow || battery.red || battery.blue) {
+  } else if (battery.yellow || battery.red || battery.blue || battery.orange) {
     targetX = demoX = 0.5;
     targetY = demoY = 0.66;
   } else if (powerIndex() === 1 && width < 500) {
@@ -533,6 +547,7 @@ function showDemo() {
     targetY += 0.037;
     demoY = targetY;
   }
+  if(dual.active) targetX=demoX=.26;
 }
 $('#exit').onclick = () => stop();
 $('#demo').onclick = () => {
@@ -542,6 +557,8 @@ $('#demo').onclick = () => {
   sound.unlock();
 };
 function moveDemo(e) {
+  if (dual.pointer===e.pointerId) return dual.move(e);
+  if (!e.isPrimary) return;
   if (mode !== 'demo' || battery.locked || battery.docked) return;
   const rect = canvas.getBoundingClientRect();
   targetX = clamp((e.clientX - rect.left) / width, 0.08, 0.92);
@@ -549,6 +566,12 @@ function moveDemo(e) {
 }
 canvas.onpointermove = moveDemo;
 canvas.onpointerdown = (e) => {
+  if (dual.active && mode==='demo' && (!e.isPrimary || e.shiftKey) && !battery.locked && !battery.docked) {
+    if(dual.pointer!=null)return;
+    dual.pointer=e.pointerId;
+    canvas.setPointerCapture(e.pointerId);
+    return dual.move(e);
+  }
   if (mode !== 'demo' || !e.isPrimary || battery.locked || battery.docked) return;
   voiceUntil = 0;
   canvas.setPointerCapture(e.pointerId);
@@ -565,7 +588,11 @@ canvas.onpointerdown = (e) => {
   }
   holding = true;
 };
-canvas.onlostpointercapture = () => (holding = false);
+canvas.onlostpointercapture = e => {
+  if (dual.pointer===e.pointerId) dual.pointer=null;
+  else if(e.isPrimary) holding=false;
+};
+document.addEventListener('keyup',e=>{if(e.code==='Space')dual.pressed=false;});
 document.addEventListener('keydown', (e) => {
   if ($('#dread').open) return;
   if (!quality.hidden) {
@@ -579,6 +606,9 @@ document.addEventListener('keydown', (e) => {
   if (dialog.open || e.altKey || e.metaKey || e.ctrlKey) return;
   if (e.key === 'Escape' && !$('#settings').hidden) return panel(false);
   if (e.target.matches('select,input')) return;
+  if (e.code==='Space' && dual.active && mode==='demo' && !battery.docked) {
+    e.preventDefault(); dual.pressed=true; return;
+  }
   if (e.key.toLowerCase() === 'r' && !e.repeat) return switchRing((ringId + 1) % 3);
   if (e.key === 'Escape') {
     if (full) {
@@ -592,18 +622,22 @@ document.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('blur', () => {
+  dual.reset();
   holding = false;
 });
 document.addEventListener('visibilitychange', () => {
   battery.syncSound();
   if (document.hidden) {
     if (battery.oath.active) battery.oath.stop();
+    dual.reset();
+    sound.stopReply();
     resetPower();
     holding = false;
     previewEnd = 0;
     snaps.reset();
     coverage.reset();
     pose = null;
+    dual.fit.reset();
     action.reset();
     fitter.reset();
   }
@@ -744,6 +778,8 @@ async function readHands(time) {
     if (id !== session || document.hidden) return;
     const result = fitter.update(data, time, width, height, w, h, fit);
     pose = result.pose;
+    dual.observe(result.otherIndex,data,time,width,height,w,h,fit);
+    if (dual.active) result.other = undefined;
     action.observe(result, time);
     if (muzzle && powerIndex() === 5)
       action.face = fitFace(face, action.face, time, width, height, w, h);
@@ -787,7 +823,16 @@ let gold = 0,
   artFilter;
 function updateHue() {
   const f = Math.round(battery.corruption * 1000) / 1000;
-  projection?.setCorruption(battery.blue ? -2 : battery.red ? -1 : f, damage.heat);
+  projection?.setCorruption(battery.orange ? -3 : battery.blue ? -2 : battery.red ? -1 : f, damage.heat);
+  if (battery.orange) {
+    if (lighting === '#ff9425') return;
+    gold = 0; lighting = '#ff9425';
+    core = 'rgba(255,218,133,'; halo = 'rgba(255,102,8,'; falloff = halo + '0)';
+    artFilter = 'none';
+    document.body.style.setProperty('--corruption', 0);
+    document.body.style.setProperty('--construct-tint', artFilter);
+    return;
+  }
   if (battery.blue) {
     if (lighting === '#79d7ff') return;
     gold = 0; lighting = '#79d7ff';
@@ -809,7 +854,7 @@ function updateHue() {
     document.body.style.setProperty('--construct-tint', artFilter);
     return;
   }
-  if (lighting === '#ff3647' || lighting === '#79d7ff') halo = null;
+  if (lighting === '#ff9425' || lighting === '#ff3647' || lighting === '#79d7ff') halo = null;
   if (halo && gold === f) return;
   gold = f;
   lighting =
@@ -839,24 +884,24 @@ function glow(x, y, r, strength) {
 function picture(name) {
   const img = new Image();
   img.decoding = 'async';
-  const fresh = /^(rage-|fear(?:2011)?-|hope(?:2011)?-|hal-demo|emerald-360|(?:hero|front|side|rear)\.png)/.test(name);
+  const fresh = /^(avarice-|rage-|fear(?:2011)?-|hope(?:2011)?-|hal-demo|emerald-360|(?:hero|front|side|rear)\.png)/.test(name);
   img.src = './assets/' + (fresh ? name.split('?')[0] + '?v=31' : name);
   return img;
 }
-const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage', 'hope', 'hope2011', 'fear2011'].map((name, id) => ({
+const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage', 'hope', 'hope2011', 'fear2011', 'avarice'].map((name, id) => ({
   name,
   id,
   prefix: id ? name + '-' : '',
 }));
 const modelId = () => battery.modelId;
-const poseId = () => (battery.blue || battery.red ? 0 : battery.yellow ? 1 : ringId);
+const poseId = () => (battery.orange || battery.blue || battery.red ? 0 : battery.yellow ? 1 : ringId);
 let worn, posters, demoViews;
 function getFrames() {
   const item = visuals[modelId()];
   station.fidelity = fidelity;
   $('#graphics-note').hidden = !fidelity || !item.done || !!frame;
   // These rings vary by bearer. Never reuse the original shared Sinestro atlas.
-  if (battery.blue || battery.yellow) {
+  if (battery.orange || battery.blue || battery.yellow) {
     loadModel();
     posters[3] ??= picture(item.prefix + 'rear.png');
     if (mode === 'model') {
@@ -881,7 +926,7 @@ function selectVisuals() {
   const item = visuals[modelId()];
   posters = item.posters ??= [
     picture(
-      battery.blue || battery.yellow ? item.name + '-idle.png' : battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
+      battery.orange || battery.blue || battery.yellow ? item.name + '-idle.png' : battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
     ),
   ];
   worn = item.worn;
@@ -909,12 +954,14 @@ function viewHint() {
 }
 async function loadModel() {
   const item = visuals[modelId()];
-  if (item.done || item.loading) return;
+  if (item.done || item.pending) return;
+  item.pending = true;
   loadingModel = true;
   viewHint();
   const which = modelId();
-  item.loading ??= import('./ring.js?v=31').then((m) => m.initRing(which)).catch(() => null);
+  item.loading ??= import('./ring.js?v=32').then((m) => m.initRing(which)).catch(() => null);
   const loaded = (item.frame = await item.loading);
+  item.pending = false;
   item.done = true;
   if (modelId() !== which) return;
   frame = loaded;
@@ -1118,7 +1165,7 @@ function showcase() {
   const shiftX = battery.blue ? -.044 : battery.red ? 0.024 : poseId() === 2 ? 0.046 : poseId() === 1 ? 0.005 : 0.04;
   const shiftY = battery.blue ? -.036 : battery.red ? 0.1 : poseId() === 2 ? 0.084 : poseId() === 1 ? 0.049 : 0.08;
   const image =
-    (fidelity || battery.blue || battery.yellow) && frame ? modelImage(0, ...(battery.blue ? [.34, .57, 0, .08] : views[poseId()]), battery.yellow ? (fidelity ? 768 : 512) : 1024) : posters[0];
+    (fidelity || battery.orange || battery.blue || battery.yellow) && frame ? modelImage(0, ...(battery.blue ? [.34, .57, 0, .08] : views[poseId()]), battery.yellow ? (fidelity ? 768 : 512) : 1024) : posters[0];
   if (gold && !battery.yellow) ctx.filter = artFilter;
   drawModel(image, size * shiftX, size * shiftY, size);
   if (battery.yellow && image === posters[0])
@@ -1386,6 +1433,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     [0, 0.33],
     [0,.31],[0,.39],[0,.42],[0,.285],[0,.39],[0,.31],
     [0,.25],[0,.33],[0,.42],[0,.27],[0,.4],[0,.4],
+    [0,.24],[0,.22],[0,.32],[0,.4],[0,.37],[0,.4],
   ];
   const { x: ax, y: ay } =
     tool && index === 10
@@ -1398,6 +1446,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     0.05, 0.04, 0.04, 0.06, 0.04, 0.05, 0.07,
     .04,.02,.1,.04,.05,.08,
     .05,.06,.03,.05,.03,.04,
+    .05,.05,.05,.05,.05,.05,
   ][index];
   const clearance = protect ? 0 : diameter * 0.97 + 6;
   if (camera && !protect && !tool) {
@@ -1446,12 +1495,13 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     );
   }
   // Shake the projection without moving its physical contact point.
-  const jitter = damage.heat ** 2 * Math.min(9, side * 0.032);
+  const jitter = (reduced.matches ? 0 : battery.red ? .74 : damage.heat ** 2) * Math.min(9, side * 0.032);
   px += jitter * Math.sin(39 * seconds) * Math.sin(13 * seconds);
   py += jitter * Math.sin(27 * seconds);
   ctx.translate(px, py);
   ctx.rotate(rotation);
   ctx.scale(sign, 1);
+  if (battery.red && !reduced.matches) redFlare(ctx,side,seconds,build*(1-fade),index===25);
   glow(0, 0, side * 0.57, (0.12 + 0.29 * bright) * clamp(charge * 5));
   if (gpu) {
     // Occlude the middle of a held grip under the curled fingers.
@@ -1499,7 +1549,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
       const rad = side * (0.15 * f + 0.48 * q);
       ctx.globalAlpha = bright * (0.25 + 0.75 * f);
       ctx.fillStyle =
-        battery.blue ? (r > .6 ? '#d3f6ff' : '#6cd3ff') : battery.red || (damage.heat && f < damage.heat * 0.17)
+        battery.orange ? (r > .6 ? '#fff1c8' : '#ff8821') : battery.blue ? (r > .6 ? '#d3f6ff' : '#6cd3ff') : battery.red || (damage.heat && f < damage.heat * 0.17)
           ? r > 0.6
             ? '#ffac93'
             : '#ff1f32'
@@ -1587,7 +1637,7 @@ function renderRing(p, seconds) {
     );
     if (battery.yellow)
       flowOverlay(demoViews, 0, 0, size, idx * 192, !battery.locked && light > 0.5 ? 192 : 0, 192);
-  } else if ((battery.blue || battery.yellow) && !frame) {
+  } else if ((battery.orange || battery.blue || battery.yellow) && !frame) {
     drawModel(front > .34 ? posters[0] : (posters[3] || posters[0]), 0, 0, size);
   } else if (frame || demo) {
     drawModel(
@@ -1609,7 +1659,7 @@ function renderRing(p, seconds) {
   if (front > 0 && !battery.yellow) cracks(ctx, dx, dy, size, front * gold, seconds);
   ctx.restore();
   if (charge > 0 && enabled) {
-    const span = Math.min(p.size * 3.12, height * 0.665, width * 0.91);
+    const span = Math.min(p.size * 3.12, height * 0.665, width * (dual.active ? .58 : .91));
     drawPower(p, seconds, span, turn, dx, dy);
   }
   if (front === 0 || !light) return;
@@ -1689,7 +1739,7 @@ function tick(now) {
   // two detector results. Keep servicing input, but don't redraw duplicates.
   if (
     mode === 'camera' &&
-    launch.start == null &&
+    !dual.active && launch.start == null &&
     !fresh &&
     !powering &&
     !charge &&
@@ -1729,6 +1779,7 @@ function tick(now) {
   }
   if (mode === 'camera' && now - lastInference > 600) {
     pose = null;
+    dual.fit.reset();
     action.reset();
     fitter.reset();
     snaps.reset();
@@ -1786,7 +1837,7 @@ function tick(now) {
         if (charge < 0.1) direction = (demo ? demoX : pose.x / width) > 0.55 ? -1 : 1;
         sound.energize(choice);
       } else {
-        const flying = launch.release(now);
+        const flying = (demo || !!pose) && !battery.docked && !battery.locked && launch.release(now);
         sound.release(!flying && enabled && charge > 0.06);
         if (flying) {
           sound.cue('wind');
@@ -1826,7 +1877,8 @@ function tick(now) {
         auto && choice !== 6
           ? names[choice] + '  ·  Move to aim'
           : 'Move to aim  ·  Hold to project';
-      if (holding) text = 'Release to dismiss';
+      if (dual.active) text = 'Second ring · Hold Space or use two touches';
+      if (holding) text = throwable(index) ? 'Release to launch' : 'Release to dismiss';
     } else if (pose) {
       renderRing(pose, seconds);
       text = closed
@@ -1889,6 +1941,10 @@ function tick(now) {
   }
   if (launch.draw(ctx, now, width, height, projection, art, reduced.matches)) visible = true;
   else if (projection?.canvas.style.opacity) projection.canvas.style.opacity = '';
+  if (dual.active && (demo || mode==='camera') && !document.hidden &&
+      !battery.docked && !battery.resisting && !$('#dread').open) {
+    dual.draw(ctx,now,elapsed,width,height,demo,enabled,reduced.matches,fidelity);
+  } else if(dual.active) dual.reset();
   if (!usingTool) damage.clearTool();
   if (projection && !visible && !projection.canvas.hidden) projection.canvas.hidden = true;
   requestAnimationFrame(tick);
@@ -1898,14 +1954,44 @@ requestAnimationFrame(tick);
 // A bearer keeps their own ring while the station previews a target Corps.
 const slotButtons = [$('#emerald'), $('#gardner'), $('#legacy')];
 const originalThumbnails = slotButtons.map((el) => el.querySelector('img').src);
+function pair(slot, choice = 0) {
+  const open = slot >= 0;
+  $('#pair').setAttribute('aria-expanded', open);
+  $('#offhand').hidden = !open;
+  const model = open ? visuals[battery.modelFor(slot)] : null;
+  dual.equip(slot, choice, slotButtons[slot]?.querySelector('img'), model);
+  action.reset();
+  snaps.reset();
+  if (mode === 'demo') targetX = open ? 0.26 : 0.5;
+  if (!open) return;
+  const rings = $('#pair-ring'),
+    powers = $('#pair-power');
+  rings.replaceChildren();
+  slotButtons.forEach((el, i) => {
+    if (i !== ringId) rings.add(new Option(el.title, i));
+  });
+  rings.value = slot;
+  powers.replaceChildren(...dual.names.map((n, i) => new Option(n, i)));
+  powers.value = choice;
+}
+$('#pair').onclick = () => pair(dual.active ? -1 : (ringId + 1) % 3);
+$('#pair-ring').onchange = (e) => {
+  pair(Number(e.target.value));
+  if (mode === 'demo') e.target.blur();
+};
+$('#pair-power').onchange = (e) => {
+  pair(dual.slot, Number(e.target.value));
+  if (mode === 'demo') e.target.blur();
+};
 const lanternButtons = [...document.querySelectorAll('#lanterns button')];
 function syncBrand() {
   syncAnomaly();
   const fear = battery.yellow,
-    red = battery.red, blue = battery.blue;
-  names = sets[blue ? 5 : fear ? 3 : modelId()];
+    red = battery.red, blue = battery.blue, orange = battery.orange;
+  names = sets[battery.groupFor(ringId)];
   document.body.classList.toggle('legacy', poseId() === 2);
-  document.body.classList.toggle('gardner', poseId() === 1 || red || blue);
+  document.body.classList.toggle('gardner', poseId() === 1 || red || blue || orange);
+  document.body.classList.toggle('avarice', orange);
   document.body.classList.toggle('hope', blue);
   document.body.classList.toggle('rage', red);
   slotButtons.forEach((button, i) => {
@@ -1917,16 +2003,17 @@ function syncBrand() {
       key === 'will'
         ? name
         : duplicate
-          ? ['Hal', 'Guy', '2011'][i] + (key === 'hope' ? ' · Blue' : key === 'rage' ? ' · Red' : ' · Gold')
-          : key === 'hope' ? 'Blue Lantern' : key === 'fear'
+          ? ['Hal', 'Guy', '2011'][i] + (key === 'avarice' ? ' · Orange' : key === 'hope' ? ' · Blue' : key === 'rage' ? ' · Red' : ' · Gold')
+          : key === 'avarice' ? 'Orange Lantern' : key === 'hope' ? 'Blue Lantern' : key === 'fear'
             ? 'Sinestro'
             : 'Red Lantern';
     button.lastChild.textContent = label;
     button.title = label === name ? name : name + ' · ' + label;
     button.setAttribute('aria-label', button.title);
     button.querySelector('img').src =
-      key === 'hope' || key === 'fear' ? './assets/' + key + (i === 2 ? '2011' : '') + '-idle.png?v=31' : key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=31';
+      key === 'avarice' ? './assets/avarice-idle.png?v=32' : key === 'hope' || key === 'fear' ? './assets/' + key + (i === 2 ? '2011' : '') + '-idle.png?v=31' : key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=31';
   });
+  if (dual.active) pair(dual.slot,dual.choice);
   lanternButtons.forEach((button) => {
     const key = button.dataset.corps;
     button.hidden = !battery.available(key);
@@ -1950,7 +2037,7 @@ function syncBrand() {
   document.body.classList.toggle('purifying', battery.purifying);
   $('[data-corps="will"]').lastChild.textContent =
     ringId === 1 && battery.unlocked.has('fear') ? 'Hal’s lantern' : 'Green';
-  $('#purify').hidden = !battery.converted || blue;
+  $('#purify').hidden = !battery.converted || blue || orange;
   $('#transform-now').hidden = !battery.canTransform;
   $('#purify').textContent = battery.purifying
     ? 'Cancel purification'
@@ -1961,9 +2048,9 @@ function syncBrand() {
     ? red
       ? 'Blue Lantern · Hope'
       : 'Hal’s lantern'
-    : blue && battery.target === 'will' ? 'Transform to Green' : 'Charge rings';
-  const mark = blue ? './assets/hope.svg?v=31' : red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
-  const label = blue ? 'Blue Lantern' : red ? 'Red Lantern' : fear ? 'Sinestro Corps' : 'Green Lantern';
+    : battery.converted && battery.target === 'will' ? 'Transform to Green' : 'Charge rings';
+  const mark = orange ? './assets/avarice.svg' : blue ? './assets/hope.svg?v=31' : red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
+  const label = orange ? 'Orange Lantern' : blue ? 'Blue Lantern' : red ? 'Red Lantern' : fear ? 'Sinestro Corps' : 'Green Lantern';
   document.body.classList.toggle('sinestro', fear);
   document.body.classList.toggle('resisting', battery.resisting);
   document.title = label + (fear ? '' : ' Corps') + ' — Sector 2814';
@@ -1976,8 +2063,8 @@ function syncBrand() {
   const nextIcon = icon.cloneNode();
   nextIcon.href = mark;
   icon.replaceWith(nextIcon);
-  $('meta[name=theme-color]').content = blue ? '#031426' : red ? '#29060c' : fear ? '#281f06' : '#060b09';
-  $('h1').textContent = blue ? 'In fearful day' : red
+  $('meta[name=theme-color]').content = orange ? '#241003' : blue ? '#031426' : red ? '#29060c' : fear ? '#281f06' : '#060b09';
+  $('h1').textContent = orange ? "What's mine is mine" : blue ? 'In fearful day'  : red
     ? 'With blood and rage'
     : fear
       ? 'In blackest day'
@@ -1985,7 +2072,7 @@ function syncBrand() {
         ? 'In the blackest night'
         : 'In The brightest day';
   $('#oath-title').textContent =
-    battery.target === 'hope'
+    battery.target === 'avarice' ? 'Orange Lantern oath' : battery.target === 'hope'
       ? 'Blue Lantern oath'
       : battery.resisting
         ? 'Speak the original oath to reclaim your ring'
@@ -2002,6 +2089,10 @@ function syncBrand() {
       : battery.resisting
         ? 'Return to the lantern and speak the original oath.'
         : defaultPitch;
+  if (orange) {
+    link.href = './assets/Avarice.glb?v=32';
+    link.download = 'Orange-Lantern.glb';
+  }
   if (blue) {
     link.href = ringId === 2 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=31';
     link.download = ringId === 2 ? 'Blue-Lantern-2011.glb' : 'Blue-Lantern.glb';
@@ -2045,7 +2136,7 @@ async function answerFear(yes) {
 function chooseLamp(key) {
   if (!battery.available(key))
     return notice(
-      battery.red
+      battery.red && !battery.cleansed[ringId]
         ? 'Only the Blue lantern can purify this ring.'
         : 'That lantern has not found you yet.',
     );
@@ -2072,7 +2163,7 @@ async function dockRing() {
   syncCommands();
 }
 $('#purify').onclick = () => {
-  if (!battery.converted || battery.blue) return;
+  if (!battery.converted || battery.blue || battery.orange) return;
   station.release();
   battery.choose(battery.purifying ? battery.current : battery.red ? 'hope' : 'will');
   syncBrand();
@@ -2080,6 +2171,83 @@ $('#purify').onclick = () => {
   if (battery.purifying) dockRing();
   else station.focus();
 };
+const corpsNames = {
+  will: 'Green',
+  fear: 'Sinestro',
+  rage: 'Red',
+  hope: 'Blue',
+  avarice: 'Orange',
+};
+function advise(query) {
+  const name = names[choice] || 'Unknown signal';
+  const pairName = dual.active ? ' and ' + dual.names[dual.choice] : '';
+  let response;
+  if (query === 'time remaining') {
+    const indices = dual.active ? [powerIndex(), dual.index] : [powerIndex()];
+    response =
+      'About ' +
+      battery.secondsLeft(indices) +
+      ' seconds of continuous use with ' +
+      name +
+      pairName +
+      '.';
+  } else if (query === 'which construct') {
+    response = 'Selected ' + name + pairName + '.';
+  } else if (query === 'list lanterns') {
+    response =
+      'Available lanterns include ' +
+      Object.keys(corpsNames)
+        .filter((k) => battery.available(k))
+        .map((k) => corpsNames[k])
+        .join(', ') +
+      '.';
+  } else if (query === 'what should i do') {
+    if (battery.locked || battery.left < 15)
+      response = 'Low reserve. Say quick charge at your current lantern.';
+    else if (battery.red && !battery.cleansed[ringId])
+      response = 'Purify at Blue once to open other transfers for this ring.';
+    else if (battery.canTransform)
+      response =
+        'Dock and recite the ' + corpsNames[battery.target] + ' oath or say transform now.';
+    else if (throwable(powerIndex()))
+      response =
+        'Hold ' +
+        name +
+        ' to form it. ' +
+        ([20, 28].includes(powerIndex())
+          ? 'Sweep sideways and release to throw.'
+          : 'Open your fist or say launch.');
+    else if (dual.active)
+      response =
+        'Close either fist to project. In demo hold Space for ' + dual.names[dual.choice] + '.';
+    else if (battery.left === 100 && !battery.unlocked.has('avarice'))
+      response = 'Power is full. Charging again may attract something hungry.';
+    else response = 'Try dual wield. Choose a second ring and close each fist independently.';
+  } else {
+    response =
+      slotButtons[ringId].title +
+      (dual.active ? ' paired with ' + slotButtons[dual.slot].title : '') +
+      '. ' +
+      Math.ceil(battery.left) +
+      ' percent remaining. ' +
+      name +
+      pairName +
+      ' selected.';
+  }
+  $('#answer').textContent = response;
+  $('#advisor').hidden = false;
+  $('#ask').setAttribute('aria-expanded', 'true');
+  notice(response);
+  if (!battery.oath.active) sound.answer(response);
+}
+$('#ask').onclick = () => {
+  if ($('#advisor').hidden) return advise('system status');
+  $('#advisor').hidden = true;
+  $('#ask').setAttribute('aria-expanded', 'false');
+  sound.stopReply();
+};
+for (const button of document.querySelectorAll('[data-query]'))
+  button.onclick = () => advise(button.dataset.query);
 let noticeTimer;
 function notice(message) {
   clearTimeout(noticeTimer);
@@ -2109,8 +2277,9 @@ function voiceGuide() {
       title,
       list
         .map(([name]) => name)
-        .filter((n) => !battery.blue || !['purify ring', 'cancel purification'].includes(n))
+        .filter((n) => !(battery.blue || battery.orange) || !['purify ring', 'cancel purification'].includes(n))
         .filter((n) => !['blue ring','blue lantern'].includes(n) || battery.unlocked.has('hope') || (battery.red && n === 'blue lantern'))
+        .filter((n) => !n.startsWith('orange ') || battery.available('avarice'))
         .filter((n) => !['red ring', 'red lantern'].includes(n) || battery.available('rage'))
         .join('  ·  '),
     );
@@ -2120,8 +2289,8 @@ function voiceGuide() {
         'Say “construct one” through “construct six” for your current ring. Say “hold construct” to keep it active until “release”. Aim in demo mode. In camera mode show your hand to place the ring.',
       );
       sets.forEach((list, i) =>
-        (i !== 4 || battery.unlocked.has('rage')) && (i !== 5 || battery.unlocked.has('hope')) &&
-          row(['Hal Jordan', 'Guy Gardner', '2011', 'Sinestro Corps', 'Red Lantern', 'Blue Lantern'][i], list.join('  ·  ')),
+        (i !== 6 || battery.unlocked.has('avarice')) && (i !== 4 || battery.unlocked.has('rage')) && (i !== 5 || battery.unlocked.has('hope')) &&
+          row(['Hal Jordan', 'Guy Gardner', '2011', 'Sinestro Corps', 'Red Lantern', 'Blue Lantern', 'Orange Lantern'][i], list.join('  ·  ')),
       );
     }
     if (title === 'Charging')
@@ -2222,6 +2391,50 @@ function execute(words) {
     return;
   }
   if (s === 'voice guide') return voiceGuide();
+  if (
+    [
+      'system status',
+      'time remaining',
+      'what should i do',
+      'which construct',
+      'list lanterns',
+    ].includes(s)
+  )
+    return advise(s);
+  if (s === 'single ring') {
+    pair(-1);
+    return notice('Single ring');
+  }
+  if (
+    [
+      'dual wield',
+      'switch second ring',
+      'hold second',
+      'release second',
+      'next second construct',
+    ].includes(s) ||
+    s.startsWith('second construct ')
+  ) {
+    if (s === 'release second') {
+      dual.command = false;
+      dual.wait = true;
+      return;
+    }
+    if (!dual.active) pair((ringId + 1) % 3);
+    else if (s === 'switch second ring') pair(3 - ringId - dual.slot);
+    const index = slots.indexOf(s.slice(7));
+    if (index >= 0) pair(dual.slot, index);
+    if (s === 'next second construct') pair(dual.slot, (dual.choice + 1) % 6);
+    if (s === 'hold second') {
+      if (!enabled) $('#toggle').click();
+      if (mode !== 'camera' && mode !== 'demo') enterMode('demo');
+      dual.wait = false;
+      dual.command = true;
+    }
+    return notice(
+      'Second ring · ' + slotButtons[dual.slot].title + ' · ' + dual.names[dual.choice],
+    );
+  }
   if (dialog.open) dialog.close();
   if (s === 'help' || s === 'gesture guide') {
     menu(false);
@@ -2243,9 +2456,10 @@ function execute(words) {
     (s === 'exit demo' && mode === 'demo')
   )
     return stop();
-  if (['green lantern', 'yellow lantern', 'red lantern', 'blue lantern'].includes(s))
+  if (['green lantern', 'yellow lantern', 'red lantern', 'blue lantern', 'orange lantern'].includes(s))
     return chooseLamp(
       {
+        'orange lantern': 'avarice',
         'blue lantern': 'hope',
         'green lantern': 'will',
         'yellow lantern': 'fear',
@@ -2285,6 +2499,7 @@ function execute(words) {
     return;
   }
   if (s === 'purify ring') {
+    if (battery.orange) return notice('Choose another lantern to transform.');
     if (battery.blue) return notice('Blue rings are immune to purification.');
     if (!battery.converted) return notice('This ring already belongs to the Green Lantern Corps.');
     if (!battery.purifying) return $('#purify').click();
@@ -2315,7 +2530,8 @@ function execute(words) {
     notice(s === 'fidelity' ? 'Fidelity graphics' : 'Optimised graphics');
     return;
   }
-  if (s === 'release') {
+  if (s === 'release' || s === 'release both') {
+    if (s === 'release both') { dual.command = false; dual.wait = true; }
     voiceUntil = previewEnd = 0;
     holding = false;
     action.dismiss();
@@ -2332,11 +2548,11 @@ function execute(words) {
     s === 'hal jordan' ||
     s === 'guy gardner' ||
     s === 'twenty eleven' ||
-    s === 'blue ring' || s === 'yellow ring' ||
+    s === 'orange ring' || s === 'blue ring' || s === 'yellow ring' ||
     s === 'red ring'
   ) {
-    if (s === 'blue ring' || s === 'red ring' || s === 'yellow ring') {
-      const key = s === 'blue ring' ? 'hope' : s === 'red ring' ? 'rage' : 'fear',
+    if (s === 'orange ring' || s === 'blue ring' || s === 'red ring' || s === 'yellow ring') {
+      const key = s === 'orange ring' ? 'avarice' : s === 'blue ring' ? 'hope' : s === 'red ring' ? 'rage' : 'fear',
         index = battery.slots.indexOf(key);
       if (index < 0) return chooseLamp(key);
       switchRing(index);
@@ -2507,9 +2723,7 @@ function execute(words) {
     const group = sets.findIndex((list) => list.some((n) => n.toLowerCase() === name));
     if (group < 0) return;
     if (!names.some((n) => n.toLowerCase() === name)) {
-      const slot = battery.slots.findIndex(
-        (key, i) => (key === 'fear' ? 3 : key === 'rage' ? 4 : key === 'hope' ? 5 : i) === group,
-      );
+      const slot = battery.slots.findIndex((_, i) => battery.groupFor(i) === group);
       if (slot < 0) return notice('That construct needs a different ring.');
       switchRing(slot);
     }

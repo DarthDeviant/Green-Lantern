@@ -19,6 +19,7 @@ const rage = [
   'Together with our hellish hate,',
   "We'll burn you all, that is your fate!",
 ];
+const avarice = ["What's mine is mine and mine and mine,", "And mine and mine and mine!", "Not yours!"];
 const hope = [
   'In fearful day, in raging night,',
   'With strong hearts full, our souls ignite.',
@@ -64,6 +65,7 @@ const dockWords = [
   'red battery',
   'blue battery',
   'yellow battery',
+  'orange battery',
   'quick charge',
   'mute sound',
   'enable sound',
@@ -141,7 +143,7 @@ export class Oath {
       ghost.style.width = quote.offsetWidth + 'px';
     }
     this.changed = changed;
-    const lines =
+    const lines = changed === 'avarice' ? avarice :
       changed === 'hope'
         ? hope
         : changed === 'rage'
@@ -155,7 +157,8 @@ export class Oath {
     // Retain contractions in the decoder vocabulary. The cursor compares
     // canonical forms, while the displayed oath keeps its punctuation.
     // The local dictionary has no proper noun for Sinestro. Include phonetic alternatives.
-    this.grammar =
+    this.grammar = changed === 'avarice'
+      ? JSON.stringify(["what's mine is mine and mine and mine and mine and mine and mine not yours", "what is mine", "[unk]"]) :
       changed === 'hope'
         ? JSON.stringify([this.words.join(' '), '[unk]'])
         : changed === 'rage'

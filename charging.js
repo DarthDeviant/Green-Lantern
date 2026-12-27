@@ -1,5 +1,5 @@
 import { activateAudio } from './access.js?v=16';
-import * as sound from './sound.js?v=24';
+import * as sound from './sound.js?v=32';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -137,7 +137,7 @@ export class Station {
     this.id = id = this.battery.lampId;
     this.slider.closest('#station').classList.toggle('ocean', id === 5);
     this.slider.closest('#station').dataset.lamp =
-      this.battery.target === 'fear' ? 'fear' : ['hal', 'guy', 'legacy', 'rage', 'hope', 'hope'][id];
+      this.battery.target === 'fear' ? 'fear' : ['hal', 'guy', 'legacy', 'rage', 'hope', 'hope', 'avarice'][id];
     if (this.assetId !== id) {
       this.slider.classList.remove('charged');
       this.canvas.hidden = true;
@@ -153,7 +153,7 @@ export class Station {
             'Guy Gardner',
             'Hal Jordan · 2011',
             'Red Lantern Corps',
-            'Blue Lantern Corps', 'Blue Lantern · 2011',
+            'Blue Lantern Corps', 'Blue Lantern · 2011', 'Orange Lantern Corps',
           ][id];
     this.poster =
       './assets/' +
@@ -162,7 +162,7 @@ export class Station {
         'guy-hero.webp',
         'legacy-hero.webp?v=16',
         'fear-idle.png?v=31',
-        'rage-idle.webp?v=31', 'hope-idle.png?v=31', 'hope2011-idle.png?v=31', 'fear2011-idle.png?v=31',
+        'rage-idle.webp?v=31', 'hope-idle.png?v=31', 'hope2011-idle.png?v=31', 'fear2011-idle.png?v=31', 'avarice-idle.png?v=32',
       ][modelId];
     this.side =
       './assets/' +
@@ -171,7 +171,7 @@ export class Station {
         'guy-side.webp',
         'legacy-side.webp?v=16',
         'fear-side.png?v=31',
-        'rage-side.webp?v=31', 'hope-side.png?v=31', 'hope2011-side.png?v=31', 'fear2011-side.png?v=31',
+        'rage-side.webp?v=31', 'hope-side.png?v=31', 'hope2011-side.png?v=31', 'fear2011-side.png?v=31', 'avarice-side.png?v=32',
       ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
@@ -191,7 +191,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=31');
+      const { makeLantern } = await import('./model-source/lantern.js?v=32');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;

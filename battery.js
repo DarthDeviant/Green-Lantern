@@ -1,11 +1,50 @@
-import { Oath } from './oath.js?v=27';
-import * as sound from './sound.js?v=24';
+import { Oath } from './oath.js?v=32';
+import * as sound from './sound.js?v=32';
 
 // Seconds of sustained use from full charge, ordered by construct model.
 const runtime = [
-  100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55, 86, 72, 145, 65,
-  75, 48, 70, 36, 44, 65, 58, 48,
-  125, 135, 160, 120, 92, 70, // Hope
+  100,
+  125,
+  18,
+  120,
+  75,
+  145,
+  22,
+  128,
+  72,
+  105,
+  180,
+  86,
+  65,
+  110,
+  40,
+  96,
+  32,
+  55,
+  86,
+  72,
+  145,
+  65,
+  75,
+  48,
+  70,
+  36,
+  44,
+  65,
+  58,
+  48,
+  125,
+  135,
+  160,
+  120,
+  92,
+  70, // Hope
+  85,
+  63,
+  100,
+  60,
+  110,
+  72, // Avarice
   52, // Hidden vessel
 ];
 // Milliseconds of visible time with Guy selected. Additional charges lift the
@@ -38,11 +77,18 @@ export class Battery {
     this.left = 100;
     // Three independent bearers share the reserve and the lantern library.
     this.slots = ['will', 'will', 'will'];
+    this.cleansed = this.slots.map(() => false);
+    this.excess = 0;
     this.unlocked = new Set(['will']);
     try {
       const saved = JSON.parse(localStorage.getItem('lantern-corps-v1'));
-      for (const key of ['fear', 'rage', 'hope'])
+      for (const key of ['fear', 'rage', 'hope', 'avarice'])
         if (saved?.unlocked?.includes(key)) this.unlocked.add(key);
+      // Older saves recorded the first Blue purification without its bearer.
+      this.cleansed = this.slots.map(
+        (_, i) => saved?.cleansed?.[i] === true || (!saved?.cleansed && this.unlocked.has('hope')),
+      );
+      if (Number.isInteger(saved?.excess)) this.excess = Math.min(3, Math.max(0, saved.excess));
       this.slots = this.slots.map((_, i) =>
         this.unlocked.has(saved?.slots?.[i]) ? saved.slots[i] : 'will',
       );
@@ -69,9 +115,10 @@ export class Battery {
       if (
         !this.docked ||
         !this.available(this.target) ||
-        (this.requiresOath && (this.manual
-          ? !this.transferring || !this.canTransform
-          : fraction === 1 && count !== this.oath.words.length))
+        (this.requiresOath &&
+          (this.manual
+            ? !this.transferring || !this.canTransform
+            : fraction === 1 && count !== this.oath.words.length))
       )
         return;
       this.count = count;
@@ -87,6 +134,7 @@ export class Battery {
         if (changed) {
           // One oath to heal Red. A second, deliberate choice to wear Blue.
           if (healed) {
+            this.cleansed[this.id] = true;
             this.unlocked.add('hope');
             this.target = 'will';
           }
@@ -106,9 +154,17 @@ export class Battery {
           this.cycles++;
           this.save();
         }
+        let found = false;
+        if (!changed && this.base === 100 && !this.unlocked.has('avarice')) {
+          if (++this.excess >= 3) {
+            this.unlocked.add('avarice');
+            found = true;
+          }
+          this.save();
+        }
         sound.recharged();
         this.station.finish();
-        onFull(changed, healed);
+        onFull(changed, healed, found);
       }
       this.paint();
     };
@@ -120,7 +176,12 @@ export class Battery {
     try {
       localStorage.setItem(
         'lantern-corps-v1',
-        JSON.stringify({ slots: this.slots, unlocked: [...this.unlocked] }),
+        JSON.stringify({
+          slots: this.slots,
+          excess: this.excess,
+          cleansed: this.cleansed,
+          unlocked: [...this.unlocked],
+        }),
       );
     } catch {}
     try {
@@ -150,7 +211,12 @@ export class Battery {
   get current() {
     return this.slots[this.id];
   }
-  get blue() { return this.current === 'hope'; }
+  get orange() {
+    return this.current === 'avarice';
+  }
+  get blue() {
+    return this.current === 'hope';
+  }
   get red() {
     return this.current === 'rage';
   }
@@ -160,10 +226,25 @@ export class Battery {
   get converted() {
     return this.current !== 'will';
   }
+  groupFor(slot) {
+    return { fear: 3, rage: 4, hope: 5, avarice: 6 }[this.slots[slot]] ?? slot;
+  }
+  powerFor(slot, choice) {
+    return [6, 0, 12, 18, 24, 30, 36][this.groupFor(slot)] + choice;
+  }
+  modelFor(slot) {
+    const group = this.groupFor(slot);
+    if (group === 6) return 8;
+    if (slot === 2 && group === 5) return 6;
+    if (slot === 2 && group === 3) return 7;
+    return group;
+  }
   get modelId() {
-    if (this.blue) return this.id === 2 ? 6 : 5;
-    if (this.yellow) return this.id === 2 ? 7 : 3;
-    return this.red ? 4 : this.id;
+    return this.modelFor(this.id);
+  }
+  secondsLeft(indices) {
+    const drain = indices.reduce((sum, i) => sum + 1 / runtime[i], 0);
+    return Math.floor(this.left / (100 * drain));
   }
   get canTransform() {
     return this.target !== this.current && this.available(this.target);
@@ -178,6 +259,7 @@ export class Battery {
     return this.resisting || this.target !== this.current;
   }
   get lampId() {
+    if (this.target === 'avarice') return 6;
     if (this.target === 'hope') return this.id === 2 ? 5 : 4;
     if (this.target === 'rage') return 3;
     if (this.target === 'fear') return 1;
@@ -185,6 +267,7 @@ export class Battery {
     return this.id;
   }
   get altered() {
+    if (this.target === 'avarice') return 'avarice';
     if (this.target === 'hope') return 'hope';
     if (this.target === 'rage') return 'rage';
     if (this.target === 'fear') return 'sinestro';
@@ -193,7 +276,12 @@ export class Battery {
   available(key) {
     // A Blue ring can transfer to any unlocked Corps, including Green.
     if (this.blue) return this.unlocked.has(key);
-    if (this.red) return key === 'hope' || key === 'rage';
+    if (this.red)
+      return (
+        key === 'hope' ||
+        key === 'rage' ||
+        (this.cleansed?.[this.id] === true && this.unlocked.has(key))
+      );
     if (this.id === 1 && this.path === 'resist') return key === 'will';
     return this.unlocked.has(key) || (key === 'fear' && this.id === 1 && this.path === 'pledge');
   }
@@ -207,14 +295,20 @@ export class Battery {
     return true;
   }
   chooseFear(yes) {
-    if (this.unlocked.has('fear') || this.id !== 1 || this.path !== 'will' || this.converted || this.stain < 1)
+    if (
+      this.unlocked.has('fear') ||
+      this.id !== 1 ||
+      this.path !== 'will' ||
+      this.converted ||
+      this.stain < 1
+    )
       return;
     this.path = yes ? 'pledge' : 'resist';
     this.choose(yes ? 'fear' : 'will');
     this.save();
   }
   get corruption() {
-    return this.yellow ? 1 : this.red || this.blue ? 0 : this.id === 1 ? this.stain : 0;
+    return this.yellow ? 1 : this.converted ? 0 : this.id === 1 ? this.stain : 0;
   }
   select(id) {
     if (this.id === id) return;
@@ -270,7 +364,8 @@ export class Battery {
     this.oath.show(this.count);
   }
   quickCharge(transfer = false) {
-    if ((transfer ? !this.canTransform : this.requiresOath) || this.manual || this.station.returnAt) return;
+    if ((transfer ? !this.canTransform : this.requiresOath) || this.manual || this.station.returnAt)
+      return;
     this.transferring = transfer;
     this.docked = true;
     this.manual = true;

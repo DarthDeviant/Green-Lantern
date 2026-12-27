@@ -94,16 +94,43 @@ export class Effects {
   }
 }
 
-// Keep the last projected pose independent of the hand on release. The
-// car faces local -X and the jets point up the local -Y axis.
+export function redFlare(ctx, side, t, intensity, storm) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha *= clamp(intensity);
+  shine(ctx, 0, 0, side * 0.57, '#ff1407', 0.24 + 0.07 * Math.sin(19 * t));
+  ctx.lineCap = 'round';
+  for (let j = 0; j < (storm ? 104 : 60); j++) {
+    const f = (j * 0.618034 + t * (0.52 + 0.26 * Math.sin(j * 32))) % 1;
+    const a = j * 2.4 + t * (storm ? 6 : 1);
+    const radius = storm ? 0.065 + 0.32 * f : 0.14 + 0.34 * f;
+    const x = side * radius * Math.cos(a);
+    const y = side * (storm ? 0.41 - f * 0.98 : Math.sin(a) * radius - 0.1 * f);
+    const length = side * (0.012 + 0.036 * Math.sin(j * 7) ** 2);
+    ctx.lineWidth = Math.max(0.55, side * 0.005 * Math.sin(f * Math.PI));
+    ctx.strokeStyle = j % 4 ? '#ff250bc4' : '#ffbb58dd';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + length * Math.sin(a), y + length * (storm ? 1 : 0.47 - Math.sin(a)));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+export const throwable = (i) => [12, 17, 20, 23, 25, 28, 30].includes(i);
+// Keep the last projected pose independent of the hand on release.
 export class Launch {
   reset() {
     this.origin = null;
     this.start = null;
   }
   capture(index, px, py, side, rotation, sign, yaw, build) {
-    if ((index !== 12 && index !== 17) || build < 0.12) return;
-    this.origin = { index, px, py, side, rotation, sign, yaw, build };
+    if (!throwable(index) || build < 0.12) return;
+    const last = this.origin,
+      time = performance.now();
+    const dt = last ? Math.max(12, time - last.time) : 0;
+    const vx = dt ? last.vx * 0.52 + ((px - last.px) * 0.48) / dt : 0;
+    const vy = dt ? last.vy * 0.52 + ((py - last.py) * 0.48) / dt : 0;
+    this.origin = { index, px, py, side, rotation, sign, yaw, build, vx, vy, time };
     this.start = null;
   }
   release(now) {
@@ -115,26 +142,73 @@ export class Launch {
   draw(ctx, now, w, h, projection, art, reduced) {
     if (this.start == null) return;
     const { index, px, py, side, rotation, sign, yaw, build } = this.origin;
-    const jet = index === 17;
+    const jet = index === 17,
+      dove = index === 30,
+      spin = index === 20 || index === 28;
+    const cobra = index === 23,
+      storm = index === 25;
     // A slow first shader compilation must not swallow the entire launch.
     this.elapsed += Math.min(90, Math.max(0, now - this.last));
     this.last = now;
-    const u = clamp(this.elapsed / (reduced ? 450 : jet ? 1140 : 1450));
+    const u = clamp(
+      this.elapsed / (reduced ? 450 : dove ? 2100 : spin ? 890 : cobra ? 1100 : jet ? 1140 : 1450),
+    );
     if (u >= 1) {
       this.reset();
       return;
     }
     const turnIn = reduced ? 0 : 1 - (1 - clamp(u * 1.7)) ** 3;
     const t = reduced ? 0 : jet ? 1 - (1 - u) ** 2 : u * u;
-    const x = px + (w * 0.5 - px) * (jet ? t : turnIn);
-    const y = py + ((jet ? 0.16 : 0.49) * h - py) * (jet ? t : turnIn);
-    const span = side * (jet ? 1 - 0.975 * t : 1 / (1 - 0.94 * t));
-    const turn = rotation * (1 - turnIn);
+    let x = px + (w * 0.5 - px) * (jet ? t : turnIn);
+    let y = py + ((jet ? 0.16 : 0.49) * h - py) * (jet ? t : turnIn);
+    let span = side * (jet ? 1 - 0.975 * t : 1 / (1 - 0.94 * t));
+    let turn = rotation * (1 - turnIn);
+    if (!reduced && spin) {
+      const { vx, vy } = this.origin;
+      const angle =
+        Math.hypot(vx, vy) > 0.13 ? Math.atan2(vy, vx) : px < w / 2 ? -0.24 : Math.PI + 0.24;
+      const distance = (Math.hypot(w, h) + side * 0.6) * u ** 1.48;
+      x = px + Math.cos(angle) * distance;
+      y = py + Math.sin(angle) * distance - h * 0.16 * Math.sin(u * Math.PI);
+      turn -= sign * u * 21;
+      span = side * (1 + 0.38 * Math.sin(u * Math.PI));
+    } else if (!reduced && dove) {
+      x = px + (0.69 * w - px) * u + w * 0.13 * Math.sin(u * 6.28);
+      y = py + (0.14 * h - py) * u - h * 0.21 * Math.sin(u * Math.PI);
+      span = side * (1 - 0.84 * u);
+      turn = -0.5 * Math.sin(u * 6.28);
+    } else if (!reduced && (cobra || storm)) {
+      // Keep the striking head in frame as the coils drop past the lens.
+      span = side / (1 - 0.94 * u ** (cobra ? 3 : 2));
+      x += side * (cobra ? 0.12 : 0.055) * Math.sin(u * 12) * Math.sin(u * Math.PI);
+      if (cobra) y += span * 0.221 * turnIn;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
     ctx.scale(sign, 1);
     ctx.globalAlpha = reduced ? 1 - u : clamp((1 - u) * 10);
+    if (!reduced && (storm || index === 28))
+      redFlare(ctx, Math.min(span, 2 * h), now * 0.001, 1, storm);
+    if (!reduced && dove) {
+      for (let j = 1; j < 29; j++) {
+        const a = u - j * 0.006;
+        if (a < 0) break;
+        const tx = px + (0.69 * w - px) * a + w * 0.13 * Math.sin(a * 6.28) - x;
+        const ty = py + (0.14 * h - py) * a - h * 0.21 * Math.sin(a * Math.PI) - y;
+        const c = Math.cos(turn),
+          s = Math.sin(turn);
+        shine(
+          ctx,
+          sign * (tx * c + ty * s),
+          ty * c - tx * s + 8 * Math.sin(j * 41),
+          8 * (1 - j / 30),
+          '#87deff',
+          0.85,
+        );
+      }
+      if (u > 0.78) shine(ctx, 0, 0, side * (u - 0.78) * 1.1, '#c2eeff', 0.8);
+    }
     if (!reduced && jet) {
       ctx.save();
       const length = side * u * 0.84;
@@ -157,7 +231,7 @@ export class Launch {
     if (projection) {
       projection.render(
         index,
-        now * 0.001,
+        reduced ? 0 : now * 0.001,
         clamp(build + u * 4),
         0,
         yaw,
@@ -179,6 +253,7 @@ export class Launch {
         ',' +
         span / gpu.height +
         ') translate(-50%,-50%)';
+      gpu.style.maskImage = 'none';
       gpu.style.opacity = String(ctx.globalAlpha);
       gpu.hidden = false;
       ctx.restore();

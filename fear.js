@@ -49,7 +49,7 @@ export function endChallenge() {
   for (const [marker, button] of slots.splice(0)) marker.replaceWith(button);
 }
 
-export function blast(yellow, red = false, atStation = false, blue = false) {
+export function blast(yellow, red = false, atStation = false, blue = false, orange = false) {
   const c = document.createElement('canvas');
   c.id = 'blast';
   c.setAttribute('aria-hidden', 'true');
@@ -57,7 +57,7 @@ export function blast(yellow, red = false, atStation = false, blue = false) {
     h = (c.height = innerHeight);
   (document.fullscreenElement || document.querySelector('.expanded') || document.body).append(c);
   const g = c.getContext('2d'),
-    color = blue ? '#78d8ff' : red ? '#ff1029' : yellow ? '#ffce03' : '#14ff65';
+    color = orange ? '#ff8f19' : blue ? '#78d8ff' : red ? '#ff1029' : yellow ? '#ffce03' : '#14ff65';
   const box = $(!atStation && (yellow || red) ? '#ring-hit' : '#charger').getBoundingClientRect();
   const x = box.width && box.left > 0 ? box.x + box.width / 2 : w * 0.5;
   const y =

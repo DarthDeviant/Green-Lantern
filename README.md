@@ -1,6 +1,6 @@
 # Green Lantern Corps · Sector 2814
 
-Three starting rings and 36 animated constructs, including six each for Sinestro, Red and Blue. The app runs as a static website. All fonts, artwork and tracking files are included.
+Three starting rings and 42 animated constructs, including six each for Sinestro, Red, Blue and Orange. The app runs as a static website. All fonts, artwork and tracking files are included.
 
 ## Run locally
 
@@ -23,6 +23,14 @@ On first launch the browser asks for camera and microphone access together. The 
 
 Say a construct name, “car”, “jets”, “next”, “release”, “surprise me” or “charge”. The 2011 vehicles launch on release. Camera mode uses a local silhouette to add colored light to the wearer.
 
+### Dual wield and Ring AI
+
+Select **Dual wield** below the construct cards. Pick another bearer and their construct. Show your primary hand first, then your second hand. Close each fist independently. Both rings draw from one reserve. In demo, use a second touch, Shift-drag or hold Space. Free-hand grabbing and fitting tools require single-ring mode. The second ring projects the selected shape. Special tool interactions such as voice amplification stay on the primary hand.
+
+Say “dual wield”, “switch second ring”, “second construct three”, “hold second”, “release second”, “release both” or “single ring”. Say “release” for the primary hand. Swipe and release the buzz saw or throwing star to send it spinning. Open your fist to launch a cobra, fire tornado or Peace Dove. Reduced motion fades the projection in place.
+
+**Ring AI** answers “system status”, “which construct”, “list lanterns”, “time remaining” and “what should I do” from local ring state. Run time assumes continuous use of both selected constructs when paired. Replies have captions and use a local English voice when available.
+
 ## Ring charge and the oath
 
 | Ring | Charging lantern |
@@ -44,6 +52,10 @@ The Sinestro ring has its own oath and six gold constructs. Under Charge rings, 
 Hal’s hidden construct adds a battery to the charging station once it forms. The Red Lantern oath completes the transformation. The Red model uses Hal’s silver casting with flared gold prongs, faceted rubies and a stepped lens. Use `?rage` when generating the ring from `model-source/model.js`. Use `model-source/red-lantern.js` for the Red battery and `model-source/hope.js?model=battery` for Blue. Add `&origin=2011` for the 2011 battery.
 
 The charging station remembers unlocked Corps and each bearer’s last completed transformation in local storage. Choose an unlocked lantern and recite its oath. After unlocking Sinestro, Guy stays green at Hal’s lantern and turns yellow only at the Sinestro lantern. Voice commands include “red lantern”, “yellow lantern” and “green lantern”, followed by “charge ring”. Say “purify ring” to restore a yellow ring at Hal’s lantern. Only the Blue Lantern oath at the Blue battery can purify a Red ring. During an oath, say “disconnect” to pause or “red battery”, “yellow battery” or “green battery” to change the destination. Changing the bearer or target clears partial words. Quick Charge is available only within the current Corps. Before Sinestro is unlocked, Guy’s gradual color change uses session storage.
+
+Each bearer’s first Red purification at Blue unlocks direct transfers from Red to other collected lanterns. Blue still purifies Red. Green still purifies Sinestro. Other transfers use the target oath or the temporary transform button. Older saves that already unlocked Blue lack a record of which bearer was purified, so the unlock carries over to all three.
+
+Finish three extra recharges starting at 100% within the current Corps to unlock Orange. Select Orange and recite its oath or choose **Transform without oath**. The count is shared and saved across sessions. After installing the model dependencies, run `node model-source/avarice.js` from the repository root to rebuild the ring and battery.
 
 Blue rings cannot be purified. To change Corps, select any other unlocked lantern (including Green) and recite its oath or use **Transform without oath**. A transfer changes only the active bearer and keeps the collection intact. Both Blue ring designs project Peace dove, Healing heart, Guiding star, Lotus bloom, Lighthouse and Tree of life. Say a name or use “construct one” through “construct six”.
 
@@ -75,14 +87,14 @@ Grab Hal’s hammer and swing it to the edge of the viewer or bring it to a shar
 
 ## 3D constructs
 
-| Key | Hal Jordan | Guy Gardner | 2011 | Sinestro | Red | Blue |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Shield | The Finger | Hot rod | Scythe | Steel trap | Peace dove |
-| 2 | Blade | Megaphone | Energy orb | Trident | Fire tornado | Healing heart |
-| 3 | Hammer | Cube | Bridge | Throwing star | Wrecking ball | Guiding star |
-| 4 | Lance | Oven mitts | Twin blades | War axe | Bat wings | Lotus bloom |
-| 5 | Band | Claw | Brick wall | Morning star | Buzz saw | Lighthouse |
-| 6 | Drill | Muzzle | Twin jets | Cobra | Demon skull | Tree of life |
+| Key | Hal Jordan | Guy Gardner | 2011 | Sinestro | Red | Blue | Orange |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Shield | The Finger | Hot rod | Scythe | Steel trap | Peace dove | Crown |
+| 2 | Blade | Megaphone | Energy orb | Trident | Fire tornado | Healing heart | Treasure chest |
+| 3 | Hammer | Cube | Bridge | Throwing star | Wrecking ball | Guiding star | Fire opal |
+| 4 | Lance | Oven mitts | Twin blades | War axe | Bat wings | Lotus bloom | Grappling hook |
+| 5 | Band | Claw | Brick wall | Morning star | Buzz saw | Lighthouse | Coin storm |
+| 6 | Drill | Muzzle | Twin jets | Cobra | Demon skull | Tree of life | Golden key |
 
 Constructs float a short distance from the ring. The shield and cube grow around the visible wearer. The app estimates the wearer’s outline locally with MediaPipe Selfie Segmenter and uses a frame-sized approximation when the outline is unavailable. A shader reveals the surface from the attachment point and dissolves it on release. The web app uses prerendered views while loading and on browsers without WebGL 2.
 

@@ -72,7 +72,7 @@ export function toggleSound() {
   try {
     localStorage.setItem('lantern-muted', muted ? 'yes' : 'no');
   } catch {}
-  if (muted) release(false);
+  if (muted) { release(false); stopReply(); }
   else unlock();
   if (master && ac) master.gain.setTargetAtTime(muted ? 0 : 0.68, ac.currentTime, 0.018);
   if (!muted) wake();
@@ -323,8 +323,27 @@ function playWarning() {
   warning.start(t + 0.12);
   if (key === 'afraid') speechEnd = t + 3.28;
 }
+// Keep replies on-device. The same speaking gate also suppresses command echo.
+let reply;
+export function stopReply(){
+  if(!reply)return;
+  reply=null;
+  window.speechSynthesis?.cancel();
+}
+export function answer(text) {
+  const engine=window.speechSynthesis;
+  if(muted || !engine || !window.SpeechSynthesisUtterance)return;
+  const voice=engine.getVoices().find(v=>v.localService && /^en(-|_)/i.test(v.lang));
+  if(!voice)return;
+  stopReply();
+  const line=reply=new SpeechSynthesisUtterance(text);
+  line.voice=voice; line.rate=1.02; line.pitch=.84;
+  line.onend=line.onerror=()=>{if(reply===line)reply=null;};
+  engine.speak(line);
+  setTimeout(()=>{if(reply===line)stopReply();},15000);
+}
 export function speaking() {
-  return !!ac && ac.currentTime < speechEnd;
+  return !!reply || (!!ac && ac.currentTime < speechEnd);
 }
 export function report(key, percent) {
   if (!ac || muted) return;

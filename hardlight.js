@@ -4,11 +4,15 @@ const pi = Math.PI,
   tau = 2 * pi;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 const vertexShader = `
-uniform float quilt,flexion,inside;
+uniform float quilt,flexion,inside,variant,clock;
 varying vec3 pos, eye, n;
 void main(){
   pos=position;
   vec3 p=position;
+  if(variant==4.) {
+    p+=normal*.014*sin(29.*p.y+clock*16.+sin(17.*p.x-clock*11.));
+    p.x+=.012*sin(23.*p.y-clock*13.);
+  }
   vec3 normalDir=normal;
   if(quilt>0. && flexion>.001){
     if(quilt<1.5){
@@ -112,13 +116,18 @@ void main(){
  }
  // A moving boundary in the existing volume brings out gold filaments
  // first. Remap the radiance so the panes and bright edges keep their depth.
- if(variant==5. || corruption < -1.5) {
+ if(variant==6. || corruption < -2.5) {
+    float l=max(color.g,color.b);
+    color=vec3(1.38*l,l*(.35+.24*shell),.016*l)+vec3(.23,.36,.4)*smoothstep(.74,1.18,l);
+ }else if(variant==5. || corruption < -1.5) {
     float l=max(color.g,color.b);
     color=vec3(.24*l,.731*l,1.13*l)+vec3(.69,.33,.17)*smoothstep(.7,1.2,l);
  }else if(corruption<0. || variant==4.){
     float l=max(color.g,color.b);
     float hot=smoothstep(.77,1.28,l);
-    color=vec3(l*1.43,l*.036,l*.078)+vec3(.21,.61,.4)*hot;
+    float seam=1.-smoothstep(.007,.06,abs(cloud(pos.xy*8.+vec2(0.,-clock*2.5)+edge)-.53));
+    color=vec3(l*1.58,l*.014,l*.031)+vec3(.35,.43,.13)*hot+vec3(.49,.21,.054)*seam;
+    a=max(a,.69*seam);
  }else if(variant==3.){
     // Solid fear energy. Fissures belong only to Guy's transition.
     float l=max(color.g,color.b);
@@ -1416,8 +1425,13 @@ function cobra(root) {
     );
   }
   oval(neck, 0, 1.053, 0.125, 0.195, 0.16, 0.204);
-  oval(neck, 0, 0.819, 0.16, 0.137, 0.046, 0.123);
-  root.userData.animate = (t) => (neck.rotation.z = 0.154 * Math.sin(t * 1.7));
+  const jaw = oval(neck, 0, 0.819, 0.16, 0.137, 0.046, 0.123);
+  root.userData.animate = (t,p,flight) => {
+    neck.rotation.set(.09*Math.sin(3*t)+.39*flight,.17*Math.sin(2*t),(.154-.12*flight)*Math.sin(t*2.9));
+    neck.position.z=.56*flight;
+    jaw.position.y=.83+.033*Math.cos(5*t)-.14*flight;
+    jaw.rotation.x=.67*flight;
+  };
 }
 
 // Red Corps: independently animated solids, using the existing volume shader.
@@ -1448,28 +1462,54 @@ function trap(root) {
     halves[0].rotation.x=a; halves[1].rotation.x=-a;
   };
 }
-function firestorm(root){
-  const strands=[];
-  for(let k=0;k<7;k++){
-    const g=group(root);strands.push(g);
-    const pts=[];
-    for(let i=0;i<=24;i++){
-      const f=i/24,theta=f*8+k*tau/7,r=.046+.59*f**1.47;
-      pts.push([r*Math.cos(theta),1.57*f-.79,r*Math.sin(theta)]);
-    }
-    tube(g,pts,k%2?.066:.024,k%2?green:rim);
-    const p=[],idx=[];
-    pts.forEach(([x,y,z],i)=>{
-      const w=.184*Math.sin(pi*i/24);
-      p.push(x,y,z,x*.78,y+w,z*.78);
-      const j=i*2;
-      if(i)idx.push(j-2,j-1,j,j+1,j,j-1);
-    });
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();
-    add(g,geo,glass);
-  }
-  root.userData.animate=t=>strands.forEach((g,k)=>{g.rotation.y=t*(1.7+.09*k);g.position.x=.055*Math.sin(t*3+k*.5)});
+// Integrate through the rotating plume from the near side to the far side.
+// A winding core, rising turbulent sheath and torn crown move independently.
+function firestorm(root) {
+  const plane = new T.BufferGeometry();
+  plane.setAttribute('position', new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));
+  plane.setIndex([0,1,2,0,2,3]);
+  add(root, plane, new T.ShaderMaterial({
+    uniforms:shared, transparent:true, depthWrite:false, side:T.DoubleSide,
+    vertexShader:`
+      varying vec2 v;
+      void main(){
+        v=position.xy;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 v;
+      uniform float clock,fill,release;
+      uniform sampler2D grain;
+      float n(vec2 p){return texture2D(grain,p/128.).x;}
+      float fbm(vec2 p){return n(p)*.55+n(p*2.14)*.27+n(p*4.4)*.13+n(p*9.2)*.05;}
+      void main(){
+        float h=(v.y+.95)*.52, t=clock*1.6;
+        float x=v.x-.097*sin(5.*h-t*1.5)-.052*sin(10.*h+t*2.);
+        float r=.075+.51*h*h+.042*sin(14.*h-t*3.);
+        float lift=h*6.-t*2.;
+        float f=fbm(vec2(x*7.,lift*1.3));
+        float edge=smoothstep(-.01,.14,h)*(1.-smoothstep(.64,1.,h+.39*(f-.48)));
+        edge*=smoothstep(h-.06,h+.08,fill*1.27-.18*f)*smoothstep(release*1.3-.1,release*1.3+.04,h);
+        if(edge<.005 || abs(x)>r+.34)discard;
+        float fire=0.;
+        for(int i=0;i<9;i++){
+          float z=(float(i)-4.)*.24;
+          vec2 p=vec2(x,z*(r+.095));
+          float theta=atan(p.y,p.x+.00001);
+          float winding=theta*2.+15.*h-t*5.+f*3.;
+          float turbulence=fbm(vec2(sin(winding)*1.45+length(p)*9.,lift+cos(winding)*.7));
+          float d=length(p)-r+(turbulence-.5)*(.34+.29*h)+.068*sin(winding);
+          float filament=exp(-abs(d)*19.)*(.38+.72*turbulence);
+          float core=exp(-length(p)*7.)*(1.-h)*.51;
+          fire+=(filament+core)*.27;
+        }
+        fire*=edge*(.72+.69*f);
+        float glow=exp(-abs(x)*3.7)*edge;
+        vec3 c=vec3(1.18,.024,.016)+vec3(.17,.34,.03)*smoothstep(.23,.83,fire)
+                 +vec3(.17,.61,.53)*smoothstep(.78,1.45,fire);
+        gl_FragColor=vec4(c,clamp(fire*2.45+glow*.29,0.,1.));
+      }`
+  }));
 }
 function wreckingBall(root){
   const chain=group(root,0,.79);
@@ -1566,8 +1606,9 @@ function dove(root) {
       oval(feather, -0.1, 0.005, 0.049, 0.13, 0.039, 0.024);
     }
   }
-  root.userData.animate = (t) => {
-    const beat = Math.sin(t * 4);
+  root.userData.animate = (t,p,flight) => {
+    const beat = Math.sin(t * 4 + flight*6);
+    bird.rotation.z=.29*flight*Math.sin(5*t);
     bird.position.y = -0.08 + 0.043 * Math.cos(t * 4);
     for (let j = 0; j < 2; j++) {
       const s = j ? 1 : -1;
@@ -1813,6 +1854,84 @@ function treeOfLife(root) {
   };
 }
 
+// Orange constructs
+function crown(root) {
+  const g=group(root,0,-.24);
+  spun(g,[[.5,0],[.56,0],[.61,.28],[.53,.28],[.5,0]]);
+  for (let i=0;i<9;i++){
+    const s=group(g);
+    s.rotation.y=i*tau/9;
+    const h=i%3===0?.51:.37;
+    add(s,new T.CylinderGeometry(.016,.194,h,4),rim,0,.27+h/2,.55).rotation.x=.25;
+    oval(s,0,.26+h,.55+h*.24,.064,.064,.064);
+    oval(s,0,.13,.59,.058,.094,.035,rim);
+  }
+  circle(g,0,.55,.037);circle(g,.25,.59,.024);
+  root.rotation.x=.24;
+  root.userData.animate=t=>g.rotation.y=t*.36;
+}
+function treasure(root){
+  const lid=group(root,0,.08,-.35);
+  box(root,0,-.17,0,1.35,.49,.71,.05);
+  box(lid,0,.15,.35,1.35,.32,.71,.116);
+  for(const x of [-.48,.48]){
+    box(root,x,-.17,0,.092,.52,.75,.02,rim);
+    box(lid,x,.15,.35,.092,.355,.75,.028,rim);
+  }
+  for(let i=0;i<25;i++)oval(root,.78*(i%5/4-.5),.09+Math.sin(i*17)*.059,.55*(Math.floor(i/5)/4-.5),.115,.087,.102,rim);
+  box(root,0,.02,.37,.21,.25,.06,.02,rim);
+  oval(root,0,.045,.4,.045,.045,.02);
+  root.rotation.x=.29;
+  root.userData.animate=t=>lid.rotation.x=-.81-.29*Math.sin(t*2);
+}
+function opal(root){
+  const gem=group(root);
+  for(const [a,b,h,y] of [[.36,.66,.26,.37],[.66,.01,.91,-.215]]){
+    const shape=add(gem,new T.CylinderGeometry(a,b,h,9),glass,0,y);
+    shape.geometry=shape.geometry.toNonIndexed();shape.geometry.computeVertexNormals();
+  }
+  for(let i=0;i<9;i++){
+    const s=group(gem);s.rotation.y=i*tau/9;
+    tube(s,[[0,.5,.36],[0,.24,.66],[0,-.67,0]],.012,rim);
+  }
+  oval(gem,0,.13,0,.19,.19,.19,rim);
+  root.userData.animate=t=>gem.rotation.set(.14,t*.72,.14*Math.sin(t));
+}
+function hook(root){
+  for(let i=0;i<5;i++){
+    const link=add(root,new T.TorusGeometry(.102,.03,8,32),rim,0,.71-i*.177);
+    link.rotation.y=i*pi/2;
+  }
+  const tip=group(root);
+  tube(tip,[[0,.02,0],[0,-.24,0],[-.14,-.53,0],[.14,-.71,0],[.4,-.55,0],[.4,-.33,0]],.073);
+  add(tip,new T.CylinderGeometry(0,.123,.34,9),rim,.37,-.24).rotation.z=.38;
+  root.userData.animate=t=>tip.rotation.z=.44*Math.sin(t*2.5);
+}
+function coins(root){
+  const cash=[];
+  for(let j=0;j<17;j++){
+    const coin=group(root);
+    add(coin,new T.CylinderGeometry(.128,.128,.042,24));
+    circle(coin,.019,.106,.01);
+    box(coin,0,.025,0,.08,.01,.08,.003,rim);
+    cash.push(coin);
+  }
+  root.userData.animate=t=>cash.forEach((coin,i)=>{
+    const a=(t*.49+i/17)%1, b=a*tau*1.6+t;
+    coin.position.set(.54*Math.sin(b),a*1.44-.72,.5*Math.cos(b));
+    coin.rotation.set(b*1.4,0,b);
+  });
+}
+function key(root){
+  add(root,new T.TorusGeometry(.241,.066,12,48),green,0,.47);
+  for (const s of [-1,1])add(root,new T.TorusGeometry(.128,.039,10,32),rim,.204*s,.47);
+  box(root,0,-.26,0,.107,.962,.117);
+  for (let j=0;j<3;j++)box(root,.114,-.68+j*.13,0,j===1?.19:.34,.078,.109,.014,rim);
+  for (const y of [.15,.078])circle(root,y,.079,.025);
+  root.rotation.z=-.49;
+  root.userData.animate=t=>root.rotation.y=.5*Math.sin(t*2);
+}
+
 const build = [
   hand,
   horn,
@@ -1840,6 +1959,7 @@ const build = [
   cobra,
   trap, firestorm, wreckingBall, wings, saw, skull,
   dove, heart, guidingStar, lotus, lighthouse, treeOfLife,
+  crown, treasure, opal, hook, coins, key,
 ];
 // Grip attachment points in each mesh's local space.
 const anchor = [
@@ -1847,6 +1967,7 @@ const anchor = [
   -0.46, -0.68, -0.6, -0.64, -0.78, -0.78, -0.65, -0.72, -0.76, -0.7,
   -.62,-.78,-.84,-.57,-.78,-.62,
   -.5, -.66, -.84, -.54, -.8, -.8,
+  -.48, -.44, -.67, -.8, -.74, -.77,
 ];
 
 export function initConstructs() {
@@ -1888,7 +2009,7 @@ export function initConstructs() {
     shared.fill.value = power;
     shared.release.value = fade;
     shared.flexion.value = 0;
-    shared.variant.value = i >= 30 ? 5 : i >= 24 ? 4 : i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
+    shared.variant.value = i >= 36 ? 6 : i >= 30 ? 5 : i >= 24 ? 4 : i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
     const o = cache[i];
     const drift = 1 + shared.heat.value * Math.sin(time * 15) * 0.85;
     o.rotation.set(
