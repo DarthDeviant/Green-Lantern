@@ -173,10 +173,21 @@ profile('Amber field', gold, [
   [8.43, 14.12],
   [0, 14.12],
 ]);
-// The smaller black iris leaves room for eight distinct optical zones.
-const iris = fresnel(3.04, 14.08, 14.28, 0.155, 8);
-const optic = profile('Amber • eight Fresnel steps', core, iris.points);
-shadeLens(optic.geometry, iris.transmission, T);
+// Build with ?origin=2011 for the smooth variant. Hal and Guy share the stepped optic.
+const legacy = new URLSearchParams(location.search).get('origin') === '2011';
+if (legacy) {
+  profile('Amber cabochon', core, [
+    [0,14.08], [3.04,14.08], [3.04,14.39],
+    ...Array.from({length:39}, (_, i) => {
+      const r = 3.04 * (1 - i/38);
+      return [r, 14.48 + .63 * (1 - (r/3.04)**2)];
+    }),
+  ]);
+} else {
+  const iris = fresnel(3.04, 14.08, 14.48, .355, 8);
+  const optic = profile('Amber Fresnel - convex', core, iris.points);
+  shadeLens(optic.geometry, iris.transmission, T);
+}
 
 profile('Blackened iris bezel',dark,[
   [3.03,14.08],[4.58,14.08],[4.58,14.48],[4.51,14.56],

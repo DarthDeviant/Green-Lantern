@@ -1,17 +1,17 @@
 import { sampleFace, fitFace } from './face.js?v=16';
-import { Station } from './charging.js?v=29';
+import { Station } from './charging.js?v=30';
 import { activateAudio, initialAccess, video as videoConstraints } from './access.js?v=16';
-import { Fracture } from './damage.js?v=29';
-import { Battery } from './battery.js?v=29';
+import { Fracture } from './damage.js?v=30';
+import { Battery } from './battery.js?v=30';
 import { createTracker } from './detection.js?v=16';
 import { HandFit, Snaps } from './fitting.js?v=16';
 import * as sound from './sound.js?v=24';
 import { Coverage } from './coverage.js?v=22';
 import { Interaction, wearable } from './interaction.js?v=23';
 import { Megaphone } from './megaphone.js?v=23';
-import { Commands, commandName, voiceGroups, slots } from './commands.js?v=29';
-import { challenge, endChallenge, blast } from './fear.js?v=29';
-import { Effects, cracks, Launch, weave } from './effects.js?v=29';
+import { Commands, commandName, voiceGroups, slots } from './commands.js?v=30';
+import { challenge, endChallenge, blast } from './fear.js?v=30';
+import { Effects, cracks, Launch, weave } from './effects.js?v=30';
 const launch = new Launch(),
   effects = new Effects();
 let voiceUntil = 0,
@@ -87,7 +87,7 @@ const battery = new Battery(
     waitForRelease = true;
     previewEnd = 0;
     holding = false;
-    pitch.textContent = healed ? 'Blue unlocked · Choose Blue and speak its oath to wear the ring.' : defaultPitch;
+    pitch.textContent = healed ? 'Blue unlocked · Choose Blue again to wear the ring.' : defaultPitch;
   },
 );
 const station = (battery.station = new Station(battery, () => {
@@ -224,7 +224,7 @@ function switchRing(next) {
 }
 function prepare() {
   if (!projection) {
-    import('./hardlight.js?v=29')
+    import('./hardlight.js?v=30')
       .then((m) => {
         if (projection) return;
         projection = m.initConstructs();
@@ -309,7 +309,7 @@ function info(gestures) {
   $('#title').textContent = gestures ? 'Gesture guide' : 'How it works';
   $('#details').innerHTML = gestures
     ? '<p><strong>1. Wear the ring.</strong> Show the back of one open hand. Turn it over to see the underside of the ring. The ring will appear on your middle finger. Use Ring fit in the camera view to change fingers, size or position.</p><p><strong>2. Form a construct.</strong> Close that hand into a fist and hold it. Open it to release most constructs.</p><p><strong>3. Snap with either hand.</strong> Touch your thumb to your middle finger, then flick your middle finger into your palm. Keep both fingertips in view. Each snap selects the next construct.</p><p><strong>4. Expand your protection.</strong> Hold your fist closed for three seconds to grow Hal’s shield or Guy’s cube around you.</p><p><strong>5. Grab a construct.</strong> Keep the ring fist closed. Grip the floating blade or hammer with your other hand, then move that hand to wield it. Open it to release. Grab the band to wear it on that wrist.</p><p><strong>6. Wear both mitts.</strong> Hold a ring fist until the mitts form, then open both hands. Clench either fist to curl that mitt. Use Dismiss to remove the mitts or band.</p><p><strong>7. Speak through the megaphone.</strong> Hold your ring fist closed to broadcast. The mic is ready automatically when sound is on. Start at low volume or use headphones. Open your fist to stop broadcasting.</p><p><strong>8. Wear the muzzle.</strong> Select Guy’s muzzle and form it with a fist. Bring it up to your face or select Wear helmet. Open your hand once fitted. Dismiss removes it.</p><p>Lower both hands for a moment to change your ring hand.</p>'
-    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern and six unique constructs. Use Settings to choose Optimised or Fidelity graphics. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Select Charge ring for a top-up, or slide your ring into a lantern and speak the oath when you see Listening. Discovered lanterns stay here. To change Corps, choose a lantern and finish its spoken oath. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. The camera stops after this check. Voice commands listen locally by default. Toggle the microphone in the header to turn commands off. Say “voice guide” for the command list. During the oath say “pause charging” or “disconnect”. Use “ring” before commands while broadcasting. Audio plays locally without recording. Stop the camera to end the session.</p>';
+    : '<p><strong>Switch rings.</strong> Choose Hal Jordan, Guy Gardner or 2011. Each has its own lantern and six unique constructs. Use Settings to choose Optimised or Fidelity graphics. Press R to switch even in fullscreen.</p><p><strong>Choose a construct</strong> and select Activate ring to start the camera. Allow camera access when prompted. Use the gesture guide for hand controls.</p><p><strong>Try demo</strong> to explore without a camera. Move the ring and hold down to project it. Use the arrows or number keys 1–6 to switch constructs.</p><p><strong>Ring charge.</strong> Heavy constructs drain the ring fastest. Select Charge rings below the constructs. Select Charge ring for a top-up, or slide your ring into a lantern and speak the oath when you see Listening. Discovered lanterns stay here. To change Corps, choose an available lantern and recite its oath or select Transform without oath. Your progress is shared across all three rings.</p><p><strong>3D model.</strong> Select the ring to turn it around, zoom in or save the GLB.</p><p><strong>Camera privacy.</strong> Tracking happens in this browser. Video stays on your device and is never recorded. On your first visit, allow the camera and microphone together. The camera stops after this check. Voice commands listen locally by default. Toggle the microphone in the header to turn commands off. Say “voice guide” for the command list. During the oath say “pause charging” or “disconnect”. Use “ring” before commands while broadcasting. Audio plays locally without recording. Stop the camera to end the session.</p>';
   const guideButton = document.createElement('button');
   guideButton.className = 'shortcut';
   guideButton.textContent = 'Open voice guide';
@@ -786,10 +786,10 @@ function updateHue() {
   const f = Math.round(battery.corruption * 1000) / 1000;
   projection?.setCorruption(battery.blue ? -2 : battery.red ? -1 : f, damage.heat);
   if (battery.blue) {
-    if (lighting === '#46bfff') return;
-    gold = 0; lighting = '#46bfff';
-    core = 'rgba(151,230,255,'; halo = 'rgba(8,125,255,'; falloff = halo + '0)';
-    artFilter = 'hue-rotate(83deg) saturate(1.45)';
+    if (lighting === '#79d7ff') return;
+    gold = 0; lighting = '#79d7ff';
+    core = 'rgba(187,242,255,'; halo = 'rgba(61,182,255,'; falloff = halo + '0)';
+    artFilter = 'hue-rotate(73deg) saturate(1.14) brightness(1.14)';
     document.body.style.setProperty('--corruption', 0);
     document.body.style.setProperty('--construct-tint', artFilter);
     return;
@@ -806,7 +806,7 @@ function updateHue() {
     document.body.style.setProperty('--construct-tint', artFilter);
     return;
   }
-  if (lighting === '#ff3647' || lighting === '#46bfff') halo = null;
+  if (lighting === '#ff3647' || lighting === '#79d7ff') halo = null;
   if (halo && gold === f) return;
   gold = f;
   lighting =
@@ -836,23 +836,24 @@ function glow(x, y, r, strength) {
 function picture(name) {
   const img = new Image();
   img.decoding = 'async';
-  const fresh = /^(fear-|hal-demo|emerald-360|(?:hero|front|side|rear)\.png)/.test(name);
-  img.src = './assets/' + (fresh ? name.split('?')[0] + '?v=27' : name);
+  const fresh = /^(fear(?:2011)?-|hope(?:2011)?-|hal-demo|emerald-360|(?:hero|front|side|rear)\.png)/.test(name);
+  img.src = './assets/' + (fresh ? name.split('?')[0] + '?v=30' : name);
   return img;
 }
-const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage', 'hope', 'hope2011'].map((name, id) => ({
+const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage', 'hope', 'hope2011', 'fear2011'].map((name, id) => ({
   name,
   id,
   prefix: id ? name + '-' : '',
 }));
-const modelId = () => (battery.blue ? (ringId === 2 ? 6 : 5) : battery.red ? 4 : battery.yellow ? 3 : ringId);
+const modelId = () => battery.modelId;
 const poseId = () => (battery.blue || battery.red ? 0 : battery.yellow ? 1 : ringId);
 let worn, posters, demoViews;
 function getFrames() {
   const item = visuals[modelId()];
   station.fidelity = fidelity;
   $('#graphics-note').hidden = !fidelity || !item.done || !!frame;
-  if (battery.blue) {
+  // These rings vary by bearer. Never reuse the original shared Sinestro atlas.
+  if (battery.blue || battery.yellow) {
     loadModel();
     posters[3] ??= picture(item.prefix + 'rear.png');
     if (mode === 'model') {
@@ -877,7 +878,7 @@ function selectVisuals() {
   const item = visuals[modelId()];
   posters = item.posters ??= [
     picture(
-      battery.blue ? item.name + '-idle.png' : battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
+      battery.blue || battery.yellow ? item.name + '-idle.png' : battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
     ),
   ];
   worn = item.worn;
@@ -909,7 +910,7 @@ async function loadModel() {
   loadingModel = true;
   viewHint();
   const which = modelId();
-  item.loading ??= import('./ring.js?v=29').then((m) => m.initRing(which)).catch(() => null);
+  item.loading ??= import('./ring.js?v=30').then((m) => m.initRing(which)).catch(() => null);
   const loaded = (item.frame = await item.loading);
   item.done = true;
   if (modelId() !== which) return;
@@ -1114,7 +1115,7 @@ function showcase() {
   const shiftX = battery.blue ? -.044 : battery.red ? 0.024 : poseId() === 2 ? 0.046 : poseId() === 1 ? 0.005 : 0.04;
   const shiftY = battery.blue ? -.036 : battery.red ? 0.1 : poseId() === 2 ? 0.084 : poseId() === 1 ? 0.049 : 0.08;
   const image =
-    (fidelity || battery.blue) && frame ? modelImage(0, ...(battery.blue ? [.34, .57, 0, .08] : views[poseId()]), battery.yellow ? 768 : 1024) : posters[0];
+    (fidelity || battery.blue || battery.yellow) && frame ? modelImage(0, ...(battery.blue ? [.34, .57, 0, .08] : views[poseId()]), battery.yellow ? (fidelity ? 768 : 512) : 1024) : posters[0];
   if (gold && !battery.yellow) ctx.filter = artFilter;
   drawModel(image, size * shiftX, size * shiftY, size);
   if (battery.yellow && image === posters[0])
@@ -1493,7 +1494,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
       const rad = side * (0.15 * f + 0.48 * q);
       ctx.globalAlpha = bright * (0.25 + 0.75 * f);
       ctx.fillStyle =
-        battery.blue ? (r > .6 ? '#d3f6ff' : '#349eff') : battery.red || (damage.heat && f < damage.heat * 0.17)
+        battery.blue ? (r > .6 ? '#d3f6ff' : '#6cd3ff') : battery.red || (damage.heat && f < damage.heat * 0.17)
           ? r > 0.6
             ? '#ffac93'
             : '#ff1f32'
@@ -1581,7 +1582,7 @@ function renderRing(p, seconds) {
     );
     if (battery.yellow)
       flowOverlay(demoViews, 0, 0, size, idx * 192, !battery.locked && light > 0.5 ? 192 : 0, 192);
-  } else if (battery.blue && !frame) {
+  } else if ((battery.blue || battery.yellow) && !frame) {
     drawModel(front > .34 ? posters[0] : (posters[3] || posters[0]), 0, 0, size);
   } else if (frame || demo) {
     drawModel(
@@ -1897,7 +1898,7 @@ function syncBrand() {
   syncAnomaly();
   const fear = battery.yellow,
     red = battery.red, blue = battery.blue;
-  names = sets[blue ? 0 : modelId()];
+  names = sets[blue ? 0 : fear ? 3 : modelId()];
   document.body.classList.toggle('legacy', poseId() === 2);
   document.body.classList.toggle('gardner', poseId() === 1 || red || blue);
   document.body.classList.toggle('hope', blue);
@@ -1919,7 +1920,7 @@ function syncBrand() {
     button.title = label === name ? name : name + ' · ' + label;
     button.setAttribute('aria-label', button.title);
     button.querySelector('img').src =
-      key === 'hope' ? './assets/' + (i === 2 ? 'hope2011' : 'hope') + '-idle.png' : key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=27';
+      key === 'hope' || key === 'fear' ? './assets/' + key + (i === 2 ? '2011' : '') + '-idle.png?v=30' : key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=27';
   });
   lanternButtons.forEach((button) => {
     const key = button.dataset.corps;
@@ -1944,7 +1945,8 @@ function syncBrand() {
   document.body.classList.toggle('purifying', battery.purifying);
   $('[data-corps="will"]').lastChild.textContent =
     ringId === 1 && battery.unlocked.has('fear') ? 'Hal’s lantern' : 'Green';
-  $('#purify').hidden = !battery.converted;
+  $('#purify').hidden = !battery.converted || blue;
+  $('#transform-now').hidden = !battery.canTransform;
   $('#purify').textContent = battery.purifying
     ? 'Cancel purification'
     : red
@@ -1955,7 +1957,7 @@ function syncBrand() {
       ? 'Blue Lantern · Hope'
       : 'Hal’s lantern'
     : 'Charge rings';
-  const mark = blue ? './assets/hope.svg?v=29' : red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
+  const mark = blue ? './assets/hope.svg?v=30' : red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
   const label = blue ? 'Blue Lantern' : red ? 'Red Lantern' : fear ? 'Sinestro Corps' : 'Green Lantern';
   document.body.classList.toggle('sinestro', fear);
   document.body.classList.toggle('resisting', battery.resisting);
@@ -1996,7 +1998,7 @@ function syncBrand() {
         ? 'Return to the lantern and speak the original oath.'
         : defaultPitch;
   if (blue) {
-    link.href = ringId === 2 ? './assets/Hope2011.glb' : './assets/Hope.glb';
+    link.href = ringId === 2 ? './assets/Hope2011.glb?v=30' : './assets/Hope.glb?v=30';
     link.download = ringId === 2 ? 'Blue-Lantern-2011.glb' : 'Blue-Lantern.glb';
   }
   if (red) {
@@ -2005,8 +2007,8 @@ function syncBrand() {
   }
   if (fear) {
     const link = $('.modelbar a');
-    link.href = './assets/Sinestro.glb?v=27';
-    link.download = 'Sinestro.glb';
+    link.download = ringId === 2 ? 'Sinestro2011.glb' : 'Sinestro.glb';
+    link.href = './assets/' + link.download + '?v=30';
   }
   updateHue();
 }
@@ -2036,6 +2038,7 @@ async function answerFear(yes) {
   await dockRing();
 }
 function chooseLamp(key) {
+  if (battery.blue && key === 'will') return notice('Blue rings are immune to purification.');
   if (!battery.available(key))
     return notice(
       battery.red
@@ -2065,7 +2068,7 @@ async function dockRing() {
   syncCommands();
 }
 $('#purify').onclick = () => {
-  if (!battery.converted) return;
+  if (!battery.converted || battery.blue) return;
   station.release();
   battery.choose(battery.purifying ? battery.current : battery.red ? 'hope' : 'will');
   syncBrand();
@@ -2102,6 +2105,7 @@ function voiceGuide() {
       title,
       list
         .map(([name]) => name)
+        .filter((n) => !battery.blue || !['purify ring', 'cancel purification', 'green lantern'].includes(n))
         .filter((n) => !['blue ring','blue lantern'].includes(n) || battery.unlocked.has('hope') || (battery.red && n === 'blue lantern'))
         .filter((n) => !['red ring', 'red lantern'].includes(n) || battery.available('rage'))
         .join('  ·  '),
@@ -2254,6 +2258,12 @@ function execute(words) {
     if (battery.oath.active) battery.oath.stop();
     return;
   }
+  if (s === 'transform now') {
+    if (!battery.canTransform) return notice('Choose a different available lantern first.');
+    $('#charge-link').click();
+    $('#transform-now').click();
+    return;
+  }
   if (s === 'quick charge') {
     if (battery.requiresOath) {
       station.focus();
@@ -2270,6 +2280,7 @@ function execute(words) {
     return;
   }
   if (s === 'purify ring') {
+    if (battery.blue) return notice('Blue rings are immune to purification.');
     if (!battery.converted) return notice('This ring already belongs to the Green Lantern Corps.');
     if (!battery.purifying) return $('#purify').click();
     if (!battery.docked) return dockRing();

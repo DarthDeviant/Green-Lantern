@@ -2364,7 +2364,7 @@ canvas#blast,
   flex-wrap: wrap;
 }
 #lanterns button,
-#pledge {
+#pledge, #transform-now {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -2394,12 +2394,14 @@ canvas#blast,
   border-color: var(--ink);
   background: color-mix(in srgb, var(--ink) 12%, #050808);
 }
-#pledge {
+#pledge, #transform-now {
   margin: 14px auto 0;
   display: flex;
   color: var(--accent);
   border-color: var(--accent);
 }
+#transform-now { background: var(--accent); color: #050b10; }
+#transform-now:disabled { opacity: .62; }
 #station[data-lamp='rage'],
 body.rage {
   --accent: #ff4958;
@@ -2593,7 +2595,7 @@ body.hope { background:#020912 }
 .hope .choice[aria-pressed='true'] { color:#dbf4ff }
 .hope .choice[aria-pressed='true']:before { filter:none; background:linear-gradient(110deg,#103764,#061229) }
 body.hope, #station[data-lamp='hope'] {
-  --accent: #69cfff;
+  --accent: #86ddff;
   --green: var(--accent);
   --line: #55bfff3b;
   --hue: hue-rotate(85deg);
@@ -2605,28 +2607,28 @@ body.hope, #station[data-lamp='hope'] {
 #station[data-lamp='hope'] #charger.connected .fallback:before {
   background-position:50% 50%; filter:drop-shadow(0 0 1.2rem #139aff);
 }
-#station.ocean { --blue-poster:url(assets/hope2011-battery.png) }
+#station.ocean { --blue-poster:url(assets/hope2011-battery.png?v=30) }
 #station[data-lamp='hope'] #charger {
   background: radial-gradient(ellipse at 70% 49%, #062d54, #010713 80%);
 }
 #station[data-lamp='hope'] .fallback {
-  background-image: var(--blue-poster, url(assets/hope-battery.png));
+  background-image: var(--blue-poster, url(assets/hope-battery.png?v=30));
 }
 #station[data-lamp='hope'] #charger.connected .fallback {
   background-image: none;
 }
 #station[data-lamp='hope'] .fallback:before {
-  background-image: var(--blue-poster, url(assets/hope-battery.png));
+  background-image: var(--blue-poster, url(assets/hope-battery.png?v=30));
 }
 #station[data-lamp='hope'] #charger:before {
-  background: radial-gradient(ellipse at 65% 50%, #178fff5e, transparent 59%);
+  background: radial-gradient(ellipse at 65% 50%, #48c4ff5e, transparent 59%);
 }
 #station[data-lamp='hope'] .bloom,
 #station[data-lamp='hope'] #lens-light {
-  filter: hue-rotate(83deg) saturate(1.6);
+  filter: hue-rotate(72deg) saturate(1.15) brightness(1.18);
 }
 #station[data-lamp='hope'] #oath .said {
-  text-shadow: 0 0 10px #168aff91;
+  text-shadow: 0 0 10px #66ceff91;
 }
 .rage #purify {
   color: #afe1ff;
@@ -2634,7 +2636,7 @@ body.hope, #station[data-lamp='hope'] {
   border-color: #478ec4;
 }
 .rage #purify:before {
-  background-image: url('./assets/hope.svg?v=29');
+  background-image: url('./assets/hope.svg?v=30');
 }
 .rage #purify:hover {
   border-color: #92ddff;

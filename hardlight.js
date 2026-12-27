@@ -114,7 +114,7 @@ void main(){
  // first. Remap the radiance so the panes and bright edges keep their depth.
  if(corruption < -1.5) {
     float l=max(color.g,color.b);
-    color=vec3(.055*l,.55*l,1.3*l)+vec3(.69,.33,.17)*smoothstep(.7,1.2,l);
+    color=vec3(.24*l,.731*l,1.13*l)+vec3(.69,.33,.17)*smoothstep(.7,1.2,l);
  }else if(corruption<0. || variant==4.){
     float l=max(color.g,color.b);
     float hot=smoothstep(.77,1.28,l);

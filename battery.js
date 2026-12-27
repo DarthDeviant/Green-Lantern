@@ -66,7 +66,10 @@ export class Battery {
     this.progress = (count, fraction) => {
       if (
         !this.docked ||
-        (this.requiresOath && (this.manual || (fraction === 1 && count !== this.oath.words.length)))
+        !this.available(this.target) ||
+        (this.requiresOath && (this.manual
+          ? !this.transferring || !this.canTransform
+          : fraction === 1 && count !== this.oath.words.length))
       )
         return;
       this.count = count;
@@ -155,11 +158,19 @@ export class Battery {
   get converted() {
     return this.current !== 'will';
   }
+  get modelId() {
+    if (this.blue) return this.id === 2 ? 6 : 5;
+    if (this.yellow) return this.id === 2 ? 7 : 3;
+    return this.red ? 4 : this.id;
+  }
+  get canTransform() {
+    return this.target !== this.current && this.available(this.target);
+  }
   get purifying() {
-    return this.red ? this.target === 'hope' : (this.yellow || this.blue) && this.target === 'will';
+    return this.red ? this.target === 'hope' : this.yellow && this.target === 'will';
   }
   get resisting() {
-    return this.purifying || (this.id === 1 && this.path === 'resist');
+    return this.purifying || (this.id === 1 && !this.converted && this.path === 'resist');
   }
   get requiresOath() {
     return this.resisting || this.target !== this.current;
@@ -178,6 +189,7 @@ export class Battery {
     return this.id === 1 && !this.resisting && this.cycles >= 2;
   }
   available(key) {
+    if (this.blue) return key !== 'will' && this.unlocked.has(key);
     if (this.red) return key === 'hope' || key === 'rage';
     if (this.id === 1 && this.path === 'resist') return key === 'will';
     return this.unlocked.has(key) || (key === 'fear' && this.id === 1 && this.path === 'pledge');
@@ -192,7 +204,7 @@ export class Battery {
     return true;
   }
   chooseFear(yes) {
-    if (this.unlocked.has('fear') || this.id !== 1 || this.path !== 'will' || this.stain < 1)
+    if (this.unlocked.has('fear') || this.id !== 1 || this.path !== 'will' || this.converted || this.stain < 1)
       return;
     this.path = yes ? 'pledge' : 'resist';
     this.choose(yes ? 'fear' : 'will');
@@ -205,7 +217,7 @@ export class Battery {
     if (this.id === id) return;
     this.save();
     this.id = id;
-    this.choose(this.current);
+    this.choose(id === 1 && this.path === 'pledge' && !this.converted ? 'fear' : this.current);
   }
   paint() {
     const n = this.left === 100 ? 100 : Math.min(99, Math.ceil(this.left));
@@ -254,12 +266,13 @@ export class Battery {
     this.fraction = this.count / this.oath.tokens.length;
     this.oath.show(this.count);
   }
-  quickCharge() {
-    if (this.requiresOath || this.manual || this.station.returnAt) return;
+  quickCharge(transfer = false) {
+    if ((transfer ? !this.canTransform : this.requiresOath) || this.manual || this.station.returnAt) return;
+    this.transferring = transfer;
     this.docked = true;
     this.manual = true;
     this.fraction = 0;
-    this.oath.stop('Charging without the oath…');
+    this.oath.stop(transfer ? 'Transforming…' : 'Charging without the oath…');
     this.oath.button.hidden = true;
     this.count = 0;
     this.oath.highlight(0, false);
@@ -277,6 +290,7 @@ export class Battery {
     sound.stopCharging();
     cancelAnimationFrame(this.animation);
     this.manual = false;
+    this.transferring = false;
     this.docked = false;
     this.oath.stop();
     this.oath.setVersion(this.altered);

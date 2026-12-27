@@ -57,7 +57,7 @@ export function blast(yellow, red = false, atStation = false, blue = false) {
     h = (c.height = innerHeight);
   (document.fullscreenElement || document.querySelector('.expanded') || document.body).append(c);
   const g = c.getContext('2d'),
-    color = blue ? '#28bfff' : red ? '#ff1029' : yellow ? '#ffce03' : '#14ff65';
+    color = blue ? '#78d8ff' : red ? '#ff1029' : yellow ? '#ffce03' : '#14ff65';
   const box = $(!atStation && (yellow || red) ? '#ring-hit' : '#charger').getBoundingClientRect();
   const x = box.width && box.left > 0 ? box.x + box.width / 2 : w * 0.5;
   const y =

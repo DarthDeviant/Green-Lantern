@@ -118,15 +118,15 @@ let inspector, lastDraw;
 export async function initRing(id = 0) {
   const blue = id === 5 || id === 6,
     red = id === 4,
-    fear = id === 3,
+    fear = id === 3 || id === 7,
     guy = id === 1 || fear,
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      blue ? (id === 6 ? './assets/Hope2011.glb' : './assets/Hope.glb') : red
+      blue ? (id === 6 ? './assets/Hope2011.glb?v=30' : './assets/Hope.glb?v=30') : red
         ? './assets/Rage.glb'
         : fear
-          ? './assets/Sinestro.glb?v=27'
+          ? (id === 7 ? './assets/Sinestro2011.glb?v=30' : './assets/Sinestro.glb?v=30')
           : legacy
             ? './models/GildedEmerald.glb?v=16'
             : guy
@@ -177,7 +177,7 @@ export async function initRing(id = 0) {
   light(0xfff4e4, 2.3, 4, 7, 6);
   light(0xbcffdf, 1.6, -4, 2, -4);
   light(0xe1f2ff, 0.78, -4, -2, 3);
-  const key = new T.PointLight(blue ? 0x2caaff : red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
+  const key = new T.PointLight(blue ? 0x7bd9ff : red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
   key.position.z = 19;
   rig.add(key);
   const edge = new T.DirectionalLight(red ? 0xff2c31 : 0x42ff76, 0);
@@ -240,8 +240,8 @@ export async function initRing(id = 0) {
     }
     if (legacy) lens.emissive.setRGB(0.18, 0.44 + power * 2, 0.3 + power * 0.55);
     if (blue) {
-      lens.emissive.setRGB(.002, .115 + power * .54, .385 + power * 1.2);
-      enamel.emissive.setRGB(.001, .028 + power * .16, .104 + power * .29);
+      lens.emissive.setRGB(.036 + power * .1, .24 + power * .64, .46 + power * 1.08);
+      enamel.emissive.setRGB(.007, .071 + power * .19, .135 + power * .29);
     }
     const cinematic = !blue && !red && !legacy && !guy && !wear && power > 0;
     scene.environmentIntensity = cinematic ? 0.31 : 0.8;

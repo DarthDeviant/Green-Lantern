@@ -79,6 +79,7 @@ export const voiceGroups = [
     ],
     ['charge ring', 'charge my ring', 'recharge ring', 'connect ring', 'dock ring'],
     ['quick charge', 'charge now'],
+    ['transform now', 'transform without oath', 'transform without the oath'],
     ['disconnect', 'remove ring', 'undock'],
     ['start oath', 'continue oath', 'resume oath', 'resume charging'],
     ['pause oath', 'pause charging', 'pause microphone'],

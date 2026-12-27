@@ -15,6 +15,18 @@ export class Station {
     this.tip = $('#dock-tip');
     this.disconnect = $('#undock');
     this.quick = $('#quick-charge');
+    this.transform = $('#transform-now');
+    this.transform.onclick = () => {
+      if (!this.battery.canTransform || this.returnAt || this.battery.manual || this.pointer != null)
+        return;
+      this.prepare();
+      if (this.battery.docked) {
+        sound.unlock();
+        this.battery.quickCharge(true);
+      } else this.connect(true, true);
+      this.transform.disabled = true;
+      this.tip.textContent = 'Transforming…';
+    };
     this.quick.onclick = () => {
       if (this.battery.requiresOath || this.returnAt || this.battery.manual || this.pointer != null)
         return;
@@ -121,7 +133,7 @@ export class Station {
   select(id, model) {
     this.battery.select(id);
     // The socket is chosen separately from the ring that slides into it.
-    const modelId = this.battery.blue ? (id === 2 ? 6 : 5) : this.battery.yellow ? 3 : this.battery.red ? 4 : id;
+    const modelId = this.battery.modelId;
     this.id = id = this.battery.lampId;
     this.slider.closest('#station').classList.toggle('ocean', id === 5);
     this.slider.closest('#station').dataset.lamp =
@@ -149,8 +161,8 @@ export class Station {
         'hero.png?v=27',
         'guy-hero.webp',
         'legacy-hero.webp?v=16',
-        'fear-idle.webp?v=27',
-        'rage-idle.webp', 'hope-idle.png', 'hope2011-idle.png',
+        'fear-idle.png?v=30',
+        'rage-idle.webp', 'hope-idle.png?v=30', 'hope2011-idle.png?v=30', 'fear2011-idle.png?v=30',
       ][modelId];
     this.side =
       './assets/' +
@@ -158,8 +170,8 @@ export class Station {
         'side.png?v=27',
         'guy-side.webp',
         'legacy-side.webp?v=16',
-        'fear-side.webp?v=27',
-        'rage-side.webp', 'hope-side.png', 'hope2011-side.png',
+        'fear-side.png?v=30',
+        'rage-side.webp', 'hope-side.png?v=30', 'hope2011-side.png?v=30', 'fear2011-side.png?v=30',
       ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
@@ -179,7 +191,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=29');
+      const { makeLantern } = await import('./model-source/lantern.js?v=30');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;
@@ -200,15 +212,15 @@ export class Station {
     this.slider.style.setProperty('--slide', this.slide);
     this.refresh();
   }
-  connect(manual = false) {
-    if (this.battery.docked || this.returnAt || (manual && this.battery.requiresOath)) return;
+  connect(manual = false, transfer = false) {
+    if (this.battery.docked || this.returnAt || (manual && (transfer ? !this.battery.canTransform : this.battery.requiresOath))) return;
     activateAudio();
     sound.unlock();
     this.onConnect();
     this.slider.classList.remove('charged');
     this.connectedAt = this.lastLitDraw = performance.now();
     this.slowLighting = false;
-    if (manual) this.battery.quickCharge();
+    if (manual) this.battery.quickCharge(transfer);
     else this.battery.connect();
     this.slider.classList.add('connected');
     $('#pledge').hidden = true;
@@ -234,6 +246,7 @@ export class Station {
     const complete = !!this.returnAt;
     const manual = this.battery.manual;
     this.quick.disabled = false;
+    this.transform.disabled = false;
     this.quick.querySelector('span').textContent = 'Charge ring';
     this.returnAt = null;
     if (this.connectedAt) {

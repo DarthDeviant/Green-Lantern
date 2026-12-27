@@ -1,6 +1,6 @@
 // Side-on power battery. The ring and port share an axis and contact plane.
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=29';
+import { studio } from '../ring.js?v=30';
 export function makeLantern(canvas) {
   const scene = new T.Scene(),
     rig = new T.Group();
@@ -264,7 +264,7 @@ export function makeLantern(canvas) {
   async function load(id) {
     const filename = id === 5 ? 'HopeBattery2011' : id === 4 ? 'HopeBattery' : id === 3 ? 'RedLantern' : id === 1 ? 'DarkLantern' : 'PrismLantern';
     const { scene: body } = await new T.GLTFLoader().loadAsync(
-      new URL('../models/' + filename + '.glb?v=27', import.meta.url).href,
+      new URL('../models/' + filename + '.glb?v=30', import.meta.url).href,
     );
     body.scale.setScalar(16.7);
     const emitters = new Set();
@@ -352,13 +352,13 @@ export function makeLantern(canvas) {
     camera.updateProjectionMatrix();
     scene.environmentIntensity = id ? 0.87 - 0.24 * zoom : 0.42 - 0.19 * zoom;
     key.intensity = id ? 2.28 - 0.68 * zoom : 1.53 - 0.75 * zoom;
-    rim.color.setHex(id >= 4 ? 0x70caff : id === 3 ? 0xff6c55 : id === 1 ? 0xffefde : 0x9bffdb);
+    rim.color.setHex(id >= 4 ? 0x94e4ff : id === 3 ? 0xff6c55 : id === 1 ? 0xffefde : 0x9bffdb);
     glass.emissiveIntensity = 0.018 + energy * 0.49;
     flare.emissiveIntensity = 0.016 + energy * 0.94;
     lamp.intensity = id ? 0 : energy * 0.22;
     bounce.position.set(center - 0.19, 0.18, portZ * Math.cos(yaw) + 0.48);
     bounce.intensity = id ? energy * 0.115 : 0;
-    if (id >= 4) bounce.color.setHex(0x208eff);
+    if (id >= 4) bounce.color.setHex(0x60caff);
     else if (id === 3) bounce.color.setHex(0xff1422);
     else if (fear) bounce.color.setHex(0xffc300);
     else bounce.color.setRGB(0.06 + 0.43 * lime, 1, 0.23 - 0.15 * lime);
