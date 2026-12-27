@@ -146,6 +146,10 @@
       .red :is(footer, #status) {
         color: #facbc9;
       }
+    body.blue{background:radial-gradient(ellipse at 50% 42%,#092c4f,#020710 68%);color:#eff8ff}
+      .blue :is(button,a){border-color:#305e82;background:#061422;color:#d0e7ff}
+      .blue button[aria-pressed='true'],.blue a{background:#69cfff;color:#031426}
+      .blue :is(footer,#status){color:#badaff}
     </style>
   </head>
   <body>
@@ -158,6 +162,8 @@
         <nav>
           <button>Guy’s lantern</button><button>2011 lantern</button><button>2011 ring</button
           ><button hidden>Red ring</button><button hidden>Red lantern</button>
+          <button hidden>Blue ring</button><button hidden>Blue lantern</button>
+          <button hidden>2011 Blue ring</button><button hidden>2011 Blue lantern</button>
         </nav>
       </header>
       <section>
@@ -173,6 +179,6 @@
         </article>
       </footer>
     </main>
-    <script type="module" src="preview.js?v=27"></script>
+    <script type="module" src="preview.js?v=29"></script>
   </body>
 </html>

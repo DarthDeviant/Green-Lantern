@@ -1,17 +1,17 @@
 import { sampleFace, fitFace } from './face.js?v=16';
-import { Station } from './charging.js?v=27';
+import { Station } from './charging.js?v=29';
 import { activateAudio, initialAccess, video as videoConstraints } from './access.js?v=16';
-import { Fracture } from './damage.js?v=27';
-import { Battery } from './battery.js?v=27';
+import { Fracture } from './damage.js?v=29';
+import { Battery } from './battery.js?v=29';
 import { createTracker } from './detection.js?v=16';
 import { HandFit, Snaps } from './fitting.js?v=16';
 import * as sound from './sound.js?v=24';
 import { Coverage } from './coverage.js?v=22';
 import { Interaction, wearable } from './interaction.js?v=23';
 import { Megaphone } from './megaphone.js?v=23';
-import { Commands, commandName, voiceGroups, slots } from './commands.js?v=27';
-import { challenge, endChallenge, blast } from './fear.js?v=26';
-import { Effects, cracks, Launch, weave } from './effects.js?v=27';
+import { Commands, commandName, voiceGroups, slots } from './commands.js?v=29';
+import { challenge, endChallenge, blast } from './fear.js?v=29';
+import { Effects, cracks, Launch, weave } from './effects.js?v=29';
 const launch = new Launch(),
   effects = new Effects();
 let voiceUntil = 0,
@@ -21,7 +21,7 @@ const action = new Interaction(),
 const snaps = new Snaps(),
   coverage = new Coverage();
 const powerIndex = (i = choice) =>
-  i === 6 ? 24 : (battery.yellow ? 18 : battery.red ? 6 : [6, 0, 12][ringId]) + i;
+  i === 6 ? 30 : (battery.yellow ? 18 : battery.red ? 24 : battery.blue ? 6 : [6, 0, 12][ringId]) + i;
 const barrier = () => powerIndex() === 2 || powerIndex() === 6;
 let noteUntil = 0;
 const $ = (selector) => document.querySelector(selector);
@@ -41,6 +41,7 @@ const sets = [
   ['The Finger', 'Megaphone', 'Cube', 'Oven mitts', 'Claw', 'Muzzle'],
   ['Hot rod', 'Energy orb', 'Bridge', 'Twin blades', 'Brick wall', 'Twin jets'],
   ['Scythe', 'Trident', 'Throwing star', 'War axe', 'Morning star', 'Cobra'],
+  ['Steel trap', 'Fire tornado', 'Wrecking ball', 'Bat wings', 'Buzz saw', 'Demon skull'],
 ];
 let ringId = 0,
   guy = false,
@@ -48,7 +49,7 @@ let ringId = 0,
   projection;
 const art = sets.flat().map((_, i) => {
   const img = new Image();
-  img.src = './assets/power' + i + '.webp';
+  img.src = './assets/power' + i + (i >= 24 ? '.png' : '.webp');
   return img;
 });
 const remembered = [0, 0, 0];
@@ -74,19 +75,19 @@ const battery = new Battery(
     resetPower();
     snaps.reset();
   },
-  (restored) => {
+  (restored, healed) => {
     if (restored) {
       syncBrand();
       selectVisuals();
       resetPower();
       damage.reset();
-      blast(battery.yellow, battery.red, true);
+      blast(battery.yellow, battery.red, true, battery.blue);
     }
     recoveredUntil = performance.now() + 1800;
     waitForRelease = true;
     previewEnd = 0;
     holding = false;
-    pitch.textContent = defaultPitch;
+    pitch.textContent = healed ? 'Blue unlocked · Choose Blue and speak its oath to wear the ring.' : defaultPitch;
   },
 );
 const station = (battery.station = new Station(battery, () => {
@@ -223,7 +224,7 @@ function switchRing(next) {
 }
 function prepare() {
   if (!projection) {
-    import('./hardlight.js?v=27')
+    import('./hardlight.js?v=29')
       .then((m) => {
         if (projection) return;
         projection = m.initConstructs();
@@ -519,7 +520,7 @@ function showDemo() {
   if (poseId() === 2) {
     targetX = demoX = 0.5;
     targetY = demoY = [0.59, 0.65, 0.59, 0.66, 0.63, 0.64][choice];
-  } else if (battery.yellow) {
+  } else if (battery.yellow || battery.red) {
     targetX = demoX = 0.5;
     targetY = demoY = 0.66;
   } else if (powerIndex() === 1 && width < 500) {
@@ -783,7 +784,16 @@ let gold = 0,
   artFilter;
 function updateHue() {
   const f = Math.round(battery.corruption * 1000) / 1000;
-  projection?.setCorruption(battery.red ? -1 : f, damage.heat);
+  projection?.setCorruption(battery.blue ? -2 : battery.red ? -1 : f, damage.heat);
+  if (battery.blue) {
+    if (lighting === '#46bfff') return;
+    gold = 0; lighting = '#46bfff';
+    core = 'rgba(151,230,255,'; halo = 'rgba(8,125,255,'; falloff = halo + '0)';
+    artFilter = 'hue-rotate(83deg) saturate(1.45)';
+    document.body.style.setProperty('--corruption', 0);
+    document.body.style.setProperty('--construct-tint', artFilter);
+    return;
+  }
   if (battery.red || (choice === 6 && enabled && (charge > 0 || powering))) {
     if (lighting === '#ff3647') return;
     gold = 0;
@@ -796,7 +806,7 @@ function updateHue() {
     document.body.style.setProperty('--construct-tint', artFilter);
     return;
   }
-  if (lighting === '#ff3647') halo = null;
+  if (lighting === '#ff3647' || lighting === '#46bfff') halo = null;
   if (halo && gold === f) return;
   gold = f;
   lighting =
@@ -830,18 +840,27 @@ function picture(name) {
   img.src = './assets/' + (fresh ? name.split('?')[0] + '?v=27' : name);
   return img;
 }
-const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage'].map((name, id) => ({
+const visuals = ['hal', 'guy', 'legacy', 'fear', 'rage', 'hope', 'hope2011'].map((name, id) => ({
   name,
   id,
   prefix: id ? name + '-' : '',
 }));
-const modelId = () => (battery.red ? 4 : battery.yellow ? 3 : ringId);
-const poseId = () => (battery.red ? 0 : battery.yellow ? 1 : ringId);
+const modelId = () => (battery.blue ? (ringId === 2 ? 6 : 5) : battery.red ? 4 : battery.yellow ? 3 : ringId);
+const poseId = () => (battery.blue || battery.red ? 0 : battery.yellow ? 1 : ringId);
 let worn, posters, demoViews;
 function getFrames() {
   const item = visuals[modelId()];
   station.fidelity = fidelity;
   $('#graphics-note').hidden = !fidelity || !item.done || !!frame;
+  if (battery.blue) {
+    loadModel();
+    posters[3] ??= picture(item.prefix + 'rear.png');
+    if (mode === 'model') {
+      for (const [i, key] of ['front','side','rear'].entries())
+        posters[i+1] ??= picture(item.prefix + key + '.png');
+    }
+    return;
+  }
   if (fidelity) loadModel();
   if (mode === 'camera' || mode === 'loading') {
     worn = item.worn ??= picture((item.prefix || 'emerald-') + '360.webp?v=16');
@@ -858,7 +877,7 @@ function selectVisuals() {
   const item = visuals[modelId()];
   posters = item.posters ??= [
     picture(
-      battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
+      battery.blue ? item.name + '-idle.png' : battery.converted ? item.name + '-idle.webp' : ringId ? item.name + '-idle.png' : 'hero.png',
     ),
   ];
   worn = item.worn;
@@ -890,7 +909,7 @@ async function loadModel() {
   loadingModel = true;
   viewHint();
   const which = modelId();
-  item.loading ??= import('./ring.js?v=27').then((m) => m.initRing(which)).catch(() => null);
+  item.loading ??= import('./ring.js?v=29').then((m) => m.initRing(which)).catch(() => null);
   const loaded = (item.frame = await item.loading);
   item.done = true;
   if (modelId() !== which) return;
@@ -917,8 +936,8 @@ $('#return').onclick = () => {
   $('#inspect').focus({ preventScroll: true });
 };
 $('#inspect').onclick = $('#ring-hit').onclick = () => {
-  pitch3d = poseId() === 2 ? -0.58 : poseId() === 1 ? -0.83 : -0.48;
-  yaw = poseId() === 2 ? -0.55 : poseId() === 1 ? 0.52 : -0.56;
+  pitch3d = battery.blue ? .34 : poseId() === 2 ? -0.58 : poseId() === 1 ? -0.83 : -0.48;
+  yaw = battery.blue ? .57 : poseId() === 2 ? -0.55 : poseId() === 1 ? 0.52 : -0.56;
   zoom = 1;
   drag = null;
   viewHint();
@@ -1092,10 +1111,10 @@ function showcase() {
     ctx.fillStyle = lighting;
     ctx.fillRect(d * 0.5 - 2, -2, 4, 4);
   }
-  const shiftX = battery.red ? 0.024 : poseId() === 2 ? 0.046 : poseId() === 1 ? 0.005 : 0.04;
-  const shiftY = battery.red ? 0.1 : poseId() === 2 ? 0.084 : poseId() === 1 ? 0.049 : 0.08;
+  const shiftX = battery.blue ? -.044 : battery.red ? 0.024 : poseId() === 2 ? 0.046 : poseId() === 1 ? 0.005 : 0.04;
+  const shiftY = battery.blue ? -.036 : battery.red ? 0.1 : poseId() === 2 ? 0.084 : poseId() === 1 ? 0.049 : 0.08;
   const image =
-    fidelity && frame ? modelImage(0, ...views[poseId()], battery.yellow ? 768 : 1024) : posters[0];
+    (fidelity || battery.blue) && frame ? modelImage(0, ...(battery.blue ? [.34, .57, 0, .08] : views[poseId()]), battery.yellow ? 768 : 1024) : posters[0];
   if (gold && !battery.yellow) ctx.filter = artFilter;
   drawModel(image, size * shiftX, size * shiftY, size);
   if (battery.yellow && image === posters[0])
@@ -1103,8 +1122,8 @@ function showcase() {
   ctx.filter = 'none';
   ctx.globalCompositeOperation = 'screen';
   const lx =
-      (battery.red ? -0.085 : poseId() === 2 ? -0.131 : poseId() === 1 ? 0.177 : -0.118) * size,
-    ly = (battery.red ? 0.026 : poseId() === 2 ? -0.074 : poseId() === 1 ? -0.145 : -0.041) * size;
+      (battery.blue ? (ringId === 2 ? .15 : .132) : battery.red ? -0.085 : poseId() === 2 ? -0.131 : poseId() === 1 ? 0.177 : -0.118) * size,
+    ly = (battery.blue ? (ringId === 2 ? .065 : .056) : battery.red ? 0.026 : poseId() === 2 ? -0.074 : poseId() === 1 ? -0.145 : -0.041) * size;
   if (!battery.yellow)
     cracks(ctx, lx, ly, size * 0.87, gold, reduced.matches ? 0 : performance.now() * 0.001);
   if (poseId() === 1 || poseId() === 2) ctx.globalAlpha = 0.39 + gold * 0.55;
@@ -1134,7 +1153,7 @@ function inspect() {
   if ((battery.locked || gold) && Math.cos(yaw) * Math.cos(pitch3d) > 0.05) {
     const focal = battery.red
       ? (size * 12.81) / 64
-      : ((poseId() === 2 ? 14.22 : poseId() === 1 ? 13.43 : 12.55) / 42) * size;
+      : ((poseId() === 2 ? 14.22 : poseId() === 1 ? 13.43 : battery.blue ? (ringId === 2 ? 15.1 : 13.8) : 12.55) / 42) * size;
     if (!battery.yellow)
       cracks(
         ctx,
@@ -1231,7 +1250,7 @@ function drawVessel(p, seconds, span, fade) {
   const reuse =
     gpu &&
     !gpu.hidden &&
-    lastChoice === 24 &&
+    lastChoice === 30 &&
     lastPhase === phase &&
     now - lastRender < (fidelity ? 16 : 45);
   if (reuse || projection?.vessel(phase, seconds, fidelity ? 640 : 384)) {
@@ -1244,7 +1263,7 @@ function drawVessel(p, seconds, span, fade) {
     gpu.style.transform =
       'translate(' + x + 'px,' + y + 'px) scale(' + size / gpu.width + ') translate(-50%,-50%)';
     visible = true;
-    lastChoice = 24;
+    lastChoice = 30;
   } else if (vesselArt?.naturalWidth) {
     ctx.save();
     ctx.beginPath();
@@ -1265,7 +1284,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
   const formed = powering ? charge : transitionFrom;
   if (formed < 0.022) return;
   const fade = powering ? 0 : clamp(1 - charge / Math.max(0.001, transitionFrom));
-  if (index === 24) return drawVessel(p, seconds, span, fade);
+  if (index === 30) return drawVessel(p, seconds, span, fade);
   const protect = barrier();
   const build = clamp((formed - 0.02) * (protect ? 4 : 1.08));
   const camera = mode === 'camera';
@@ -1361,6 +1380,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     [0, 0.36],
     [0, 0.39],
     [0, 0.33],
+    [0,.31],[0,.39],[0,.42],[0,.285],[0,.39],[0,.31],
   ];
   const { x: ax, y: ay } =
     tool && index === 10
@@ -1371,6 +1391,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
   const overhang = [
     0.02, 0.06, 0, 0.04, 0.07, 0.03, 0, 0.11, 0.1, 0.1, 0.11, 0.07, 0.05, 0.04, 0.05, 0.04, 0.04,
     0.05, 0.04, 0.04, 0.06, 0.04, 0.05, 0.07,
+    .04,.02,.1,.04,.05,.08,
   ][index];
   const clearance = protect ? 0 : diameter * 0.97 + 6;
   if (camera && !protect && !tool) {
@@ -1461,7 +1482,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
     ctx.arc(0, 0, side * 0.78 * build, 0, tau);
     ctx.arc(0, 0, side * 0.78 * fade, 0, tau, true);
     ctx.clip('evenodd');
-    if ((gold && !battery.yellow) || battery.red) ctx.filter = artFilter;
+    if ((gold && !battery.yellow) || battery.blue) ctx.filter = artFilter;
     drawModel(art[index], 0, 0, side);
     ctx.filter = 'none';
   }
@@ -1472,7 +1493,7 @@ function drawPower(p, seconds, span, turn, dx, dy) {
       const rad = side * (0.15 * f + 0.48 * q);
       ctx.globalAlpha = bright * (0.25 + 0.75 * f);
       ctx.fillStyle =
-        battery.red || (damage.heat && f < damage.heat * 0.17)
+        battery.blue ? (r > .6 ? '#d3f6ff' : '#349eff') : battery.red || (damage.heat && f < damage.heat * 0.17)
           ? r > 0.6
             ? '#ffac93'
             : '#ff1f32'
@@ -1521,7 +1542,7 @@ function renderRing(p, seconds) {
   const front = demo ? 1 : clamp((Math.cos(turn) - 0.08) / 0.52);
   const d =
     readyDemo || baked || frame
-      ? (size * (poseId() === 2 ? 15.22 : poseId() === 1 ? 14.43 : 13.81)) / (battery.red ? 64 : 42)
+      ? (size * (poseId() === 2 ? 15.22 : poseId() === 1 ? 14.43 : battery.blue ? (ringId === 2 ? 16.1 : 14.8) : 13.81)) / (battery.red ? 64 : 42)
       : 0;
   const dx = Math.sin(turn) * d * front,
     dy = Math.sin(tilt) * Math.cos(turn) * d * front;
@@ -1560,6 +1581,8 @@ function renderRing(p, seconds) {
     );
     if (battery.yellow)
       flowOverlay(demoViews, 0, 0, size, idx * 192, !battery.locked && light > 0.5 ? 192 : 0, 192);
+  } else if (battery.blue && !frame) {
+    drawModel(front > .34 ? posters[0] : (posters[3] || posters[0]), 0, 0, size);
   } else if (frame || demo) {
     drawModel(
       modelImage(
@@ -1766,7 +1789,7 @@ function tick(now) {
       }
     }
     const duration = enabled
-      ? index === 24
+      ? index === 30
         ? 3000
         : barrier()
           ? 3200
@@ -1777,7 +1800,7 @@ function tick(now) {
     );
     document.body.classList.toggle(
       'rupture',
-      index === 24 && closed && enabled && charge > 0.025 && charge < 0.99 && !reduced.matches,
+      index === 30 && closed && enabled && charge > 0.025 && charge < 0.99 && !reduced.matches,
     );
     let text;
     if (demo) {
@@ -1873,10 +1896,11 @@ const lanternButtons = [...document.querySelectorAll('#lanterns button')];
 function syncBrand() {
   syncAnomaly();
   const fear = battery.yellow,
-    red = battery.red;
-  names = sets[red ? 0 : modelId()];
+    red = battery.red, blue = battery.blue;
+  names = sets[blue ? 0 : modelId()];
   document.body.classList.toggle('legacy', poseId() === 2);
-  document.body.classList.toggle('gardner', poseId() === 1 || red);
+  document.body.classList.toggle('gardner', poseId() === 1 || red || blue);
+  document.body.classList.toggle('hope', blue);
   document.body.classList.toggle('rage', red);
   slotButtons.forEach((button, i) => {
     const key = battery.slots[i],
@@ -1887,15 +1911,15 @@ function syncBrand() {
       key === 'will'
         ? name
         : duplicate
-          ? ['Hal', 'Guy', '2011'][i] + (key === 'rage' ? ' · Red' : ' · Gold')
-          : key === 'fear'
+          ? ['Hal', 'Guy', '2011'][i] + (key === 'hope' ? ' · Blue' : key === 'rage' ? ' · Red' : ' · Gold')
+          : key === 'hope' ? 'Blue Lantern' : key === 'fear'
             ? 'Sinestro'
             : 'Red Lantern';
     button.lastChild.textContent = label;
     button.title = label === name ? name : name + ' · ' + label;
     button.setAttribute('aria-label', button.title);
     button.querySelector('img').src =
-      key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=27';
+      key === 'hope' ? './assets/' + (i === 2 ? 'hope2011' : 'hope') + '-idle.png' : key === 'will' ? originalThumbnails[i] : './assets/' + key + '-idle.webp?v=27';
   });
   lanternButtons.forEach((button) => {
     const key = button.dataset.corps;
@@ -1931,8 +1955,8 @@ function syncBrand() {
       ? 'Blue Lantern · Hope'
       : 'Hal’s lantern'
     : 'Charge rings';
-  const mark = red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
-  const label = red ? 'Red Lantern' : fear ? 'Sinestro Corps' : 'Green Lantern';
+  const mark = blue ? './assets/hope.svg?v=29' : red ? './assets/rage.svg' : fear ? './assets/fear.svg?v=22' : './assets/mark.svg';
+  const label = blue ? 'Blue Lantern' : red ? 'Red Lantern' : fear ? 'Sinestro Corps' : 'Green Lantern';
   document.body.classList.toggle('sinestro', fear);
   document.body.classList.toggle('resisting', battery.resisting);
   document.title = label + (fear ? '' : ' Corps') + ' — Sector 2814';
@@ -1945,8 +1969,8 @@ function syncBrand() {
   const nextIcon = icon.cloneNode();
   nextIcon.href = mark;
   icon.replaceWith(nextIcon);
-  $('meta[name=theme-color]').content = red ? '#29060c' : fear ? '#281f06' : '#060b09';
-  $('h1').textContent = red
+  $('meta[name=theme-color]').content = blue ? '#031426' : red ? '#29060c' : fear ? '#281f06' : '#060b09';
+  $('h1').textContent = blue ? 'In fearful day' : red
     ? 'With blood and rage'
     : fear
       ? 'In blackest day'
@@ -1967,10 +1991,14 @@ function syncBrand() {
   $('#quick-charge').hidden = battery.requiresOath;
   pitch.textContent =
     battery.target === 'hope'
-      ? 'Speak the Blue Lantern oath to restore your ring.'
+      ? red ? 'Speak the Blue Lantern oath to restore your ring.' : blue ? defaultPitch : 'Speak the Blue Lantern oath to join the Blue Lantern Corps.'
       : battery.resisting
         ? 'Return to the lantern and speak the original oath.'
         : defaultPitch;
+  if (blue) {
+    link.href = ringId === 2 ? './assets/Hope2011.glb' : './assets/Hope.glb';
+    link.download = ringId === 2 ? 'Blue-Lantern-2011.glb' : 'Blue-Lantern.glb';
+  }
   if (red) {
     link.href = './assets/Rage.glb';
     link.download = 'Red-Lantern.glb';
@@ -2074,7 +2102,7 @@ function voiceGuide() {
       title,
       list
         .map(([name]) => name)
-        .filter((n) => n !== 'blue lantern' || battery.red)
+        .filter((n) => !['blue ring','blue lantern'].includes(n) || battery.unlocked.has('hope') || (battery.red && n === 'blue lantern'))
         .filter((n) => !['red ring', 'red lantern'].includes(n) || battery.available('rage'))
         .join('  ·  '),
     );
@@ -2084,7 +2112,7 @@ function voiceGuide() {
         'Say “construct one” through “construct six” for your current ring. Say “hold construct” to keep it active until “release”. Aim in demo mode. In camera mode show your hand to place the ring.',
       );
       sets.forEach((list, i) =>
-        row(['Hal Jordan', 'Guy Gardner', '2011', 'Sinestro Corps'][i], list.join('  ·  ')),
+        (i !== 4 || battery.unlocked.has('rage')) && row(['Hal Jordan', 'Guy Gardner', '2011', 'Sinestro Corps', 'Red Lantern'][i], list.join('  ·  ')),
       );
     }
     if (title === 'Charging')
@@ -2288,11 +2316,11 @@ function execute(words) {
     s === 'hal jordan' ||
     s === 'guy gardner' ||
     s === 'twenty eleven' ||
-    s === 'yellow ring' ||
+    s === 'blue ring' || s === 'yellow ring' ||
     s === 'red ring'
   ) {
-    if (s === 'red ring' || s === 'yellow ring') {
-      const key = s === 'red ring' ? 'rage' : 'fear',
+    if (s === 'blue ring' || s === 'red ring' || s === 'yellow ring') {
+      const key = s === 'blue ring' ? 'hope' : s === 'red ring' ? 'rage' : 'fear',
         index = battery.slots.indexOf(key);
       if (index < 0) return chooseLamp(key);
       switchRing(index);
@@ -2459,7 +2487,7 @@ function execute(words) {
     if (group < 0) return;
     if (!names.some((n) => n.toLowerCase() === name)) {
       const slot = battery.slots.findIndex(
-        (key, i) => (key === 'fear' ? 3 : key === 'rage' ? 0 : i) === group,
+        (key, i) => (key === 'fear' ? 3 : key === 'rage' ? 4 : key === 'hope' ? 0 : i) === group,
       );
       if (slot < 0) return notice('That construct needs a different ring.');
       switchRing(slot);

@@ -1,5 +1,5 @@
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=27';
+import { studio } from '../ring.js?v=29';
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status');
 const scene = new T.Scene(),
@@ -40,26 +40,28 @@ function redraw() {
 function reset() {
   zoom = 1;
   rig.rotation.set(
-    index === 3 ? -0.425 : index === 2 ? 0.425 : 0.08,
-    index === 2 || index === 3 ? -0.52 : -0.37,
+    index === 5 || index === 7 ? .33 : index === 3 ? -0.425 : index === 2 ? 0.425 : 0.08,
+    index === 5 || index === 7 ? .57 : index === 2 || index === 3 ? -0.52 : -0.37,
     0,
     'XYZ',
   );
   redraw();
 }
-const models = ['DarkLantern', 'PrismLantern', 'GildedEmerald', 'Rage', 'RedLantern'];
-let collected = false;
+const models = ['DarkLantern', 'PrismLantern', 'GildedEmerald', 'Rage', 'RedLantern','Hope','HopeBattery','Hope2011','HopeBattery2011'];
+let collected = false, hope = false;
 try {
+  hope = JSON.parse(localStorage.getItem('lantern-corps-v1'))?.unlocked?.includes('hope');
   collected = JSON.parse(localStorage.getItem('lantern-corps-v1'))?.unlocked?.includes('rage');
 } catch {}
-for (const b of document.querySelectorAll('nav button:nth-child(n+4)')) b.hidden = !collected;
+document.querySelectorAll('nav button').forEach((b,i) => { b.hidden = i>=5 ? !hope : i>=3 && !collected; });
 const cache = [];
 async function choose(i) {
   index = i;
-  document.body.classList.toggle('red', i >= 3);
-  document.querySelector('header img').src = i >= 3 ? '../assets/rage.svg' : '../assets/mark.svg';
-  const path = (i === 3 ? '../assets/' : './') + models[i] + '.glb';
-  document.querySelector('a').href = path + '?v=27';
+  document.body.classList.toggle('red', i===3 || i===4);
+  document.body.classList.toggle('blue',i>=5);
+  document.querySelector('header img').src = i>=5 ? '../assets/hope.svg?v=29' : i >= 3 ? '../assets/rage.svg' : '../assets/mark.svg';
+  const path = ([3,5,7].includes(i) ? '../assets/' : './') + models[i] + '.glb';
+  document.querySelector('a').href = path + '?v=29';
   document
     .querySelectorAll('nav button')
     .forEach((b, j) => b.setAttribute('aria-pressed', j === i));
@@ -72,10 +74,10 @@ async function choose(i) {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.toneMapping = T.ACESFilmicToneMapping;
     }
-    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=27'));
+    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=29'));
     if (i !== index) return;
     model = loaded.scene;
-    model.scale.setScalar([5.25, 5.88, 55, 40, 5.95][i]);
+    model.scale.setScalar([5.25, 5.88, 55, 40, 5.95, 54, 5.95, 54, 5.95][i]);
     if (i === 3) model.position.y = -0.245;
     rig.add(model);
     reset();
@@ -120,4 +122,4 @@ canvas.onkeydown = (e) => {
 };
 new ResizeObserver(redraw).observe(canvas.parentNode);
 const initial = models.indexOf(location.hash.slice(1));
-choose(initial > 0 && (initial < 3 || collected) ? initial : 0);
+choose(initial > 0 && (initial >= 5 ? hope : initial < 3 || collected) ? initial : 0);

@@ -112,7 +112,10 @@ void main(){
  }
  // A moving boundary in the existing volume brings out gold filaments
  // first. Remap the radiance so the panes and bright edges keep their depth.
- if(corruption<0.){
+ if(corruption < -1.5) {
+    float l=max(color.g,color.b);
+    color=vec3(.055*l,.55*l,1.3*l)+vec3(.69,.33,.17)*smoothstep(.7,1.2,l);
+ }else if(corruption<0. || variant==4.){
     float l=max(color.g,color.b);
     float hot=smoothstep(.77,1.28,l);
     color=vec3(l*1.43,l*.036,l*.078)+vec3(.21,.61,.4)*hot;
@@ -1417,6 +1420,128 @@ function cobra(root) {
   root.userData.animate = (t) => (neck.rotation.z = 0.154 * Math.sin(t * 1.7));
 }
 
+// Red Corps: independently animated solids, using the existing volume shader.
+function fang(root,x,y,z,r,h,angle=0) {
+  const o=add(root,new T.CylinderGeometry(.002,r,h,10),rim,x,y,z);
+  o.rotation.z=angle;
+  return o;
+}
+function trap(root) {
+  const halves=[];
+  for(const s of [-1,1]){
+    const g=group(root);
+    halves.push(g);
+    const rail=add(g,new T.TorusGeometry(.764,.072,9,56,pi),green);
+    rail.rotation.x=pi/2;
+    rail.scale.y=s*.77;
+    for(let i=1;i<12;i++){
+      const t=(i+(s===1?.22:-.22))*pi/12;
+      fang(g,.758*Math.cos(t),.11,.581*s*Math.sin(t),.058,.238);
+    }
+  }
+  for(const s of [-1,1])oval(root,s*.75,0,0,.115,.117,.122,rim);
+  box(root,0,-.02,0,1.47,.07,.14);
+  oval(root,0,-.01,0,.24,.07,.24,rim);
+  root.rotation.x=.56;
+  root.userData.animate=t=>{
+    const a=.24+.95*(.5+.5*Math.cos(t*3.9))**3;
+    halves[0].rotation.x=a; halves[1].rotation.x=-a;
+  };
+}
+function firestorm(root){
+  const strands=[];
+  for(let k=0;k<7;k++){
+    const g=group(root);strands.push(g);
+    const pts=[];
+    for(let i=0;i<=24;i++){
+      const f=i/24,theta=f*8+k*tau/7,r=.046+.59*f**1.47;
+      pts.push([r*Math.cos(theta),1.57*f-.79,r*Math.sin(theta)]);
+    }
+    tube(g,pts,k%2?.066:.024,k%2?green:rim);
+    const p=[],idx=[];
+    pts.forEach(([x,y,z],i)=>{
+      const w=.184*Math.sin(pi*i/24);
+      p.push(x,y,z,x*.78,y+w,z*.78);
+      const j=i*2;
+      if(i)idx.push(j-2,j-1,j,j+1,j,j-1);
+    });
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();
+    add(g,geo,glass);
+  }
+  root.userData.animate=t=>strands.forEach((g,k)=>{g.rotation.y=t*(1.7+.09*k);g.position.x=.055*Math.sin(t*3+k*.5)});
+}
+function wreckingBall(root){
+  const chain=group(root,0,.79);
+  for(let i=0;i<7;i++){
+    const link=add(chain,new T.TorusGeometry(.071,.023,8,22),rim,0,-i*.132,0);
+    link.scale.y=1.42;link.rotation.y=i%2?1.22:.12;
+  }
+  const ball=group(chain,0,-1.13);
+  oval(ball,0,0,0,.379,.379,.379);
+  for(let j=0;j<3;j++)circle(ball,0,.377,.021).rotation.z=j*pi/3;
+  for(let k=0;k<16;k++){
+    const pin=group(ball);pin.rotation.set(k*1.16,k*.58,k*2.4);
+    fang(pin,0,.439,0,.097,.204);
+  }
+  root.userData.animate=t=>{chain.rotation.z=.35*Math.sin(2.5*t);ball.rotation.y=t};
+}
+function wings(root){
+  const halves=[];
+  for(const s of [-1,1]){
+    const g=group(root);halves.push(g);g.scale.x=s;
+    const tips=[[.92,.56],[.865,-.085],[.615,-.262],[.364,-.396],[.108,-.57]];
+    const top=[.554,.391,.067];
+    tube(g,[[0,-.245,0],[.22,.10,.04],top,[.81,.48,0],[.92,.56,0]],.038);
+    for(let i=0;i<tips.length;i++){
+      const [x,y]=tips[i];
+      tube(g,[top,[(x+.554)*.5,(y+.391)*.5+.038,.11],[x,y,0]],.023,rim);
+      if(!i)continue;
+      const [a,b]=tips[i-1],p=[],idx=[];
+      for(let j=0;j<=12;j++){
+        const u=j/12,arch=.144*Math.sin(pi*u);
+        p.push(.554,.391,.067,a+(x-a)*u-arch*.26,b+(y-b)*u+arch*.74,-arch*.35);
+        if(j)idx.push(2*j,2*j-1,2*j+1);
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(idx);geo.computeVertexNormals();
+      add(g,geo,glass);
+    }
+  }
+  oval(root,0,-.137,0,.096,.247,.092);
+  root.userData.animate=t=>{const f=.56*Math.sin(t*4);halves[0].rotation.y=f;halves[1].rotation.y=-f};
+}
+function saw(root){
+  const g=group(root);
+  for(const [r,w] of [[.149,.05],[.572,.079],[.65,.023]])add(g,new T.TorusGeometry(r,w,10,72),green);
+  for(let i=0;i<14;i++){
+    const tooth=group(g);tooth.rotation.z=tau*i/14;
+    fang(tooth,0,.716,0,.126,.27,-.61);
+    if(i%2===0)tube(tooth,[[0,.14,0],[.14,.32,0],[.11,.58,0]],.059);
+  }
+  oval(g,0,0,0,.112,.112,.101,rim);
+  root.rotation.x=.26;root.userData.animate=t=>g.rotation.z=-3.2*t;
+}
+function skull(root){
+  const jaw=group(root,0,-.23);
+  oval(root,0,.145,-.07,.519,.49,.387);
+  oval(root,0,-.118,.055,.315,.246,.273);
+  for(const s of [-1,1]){
+    tube(root,[[.33*s,.323,0],[.585*s,.426,0],[.704*s,.601,0]],.106);
+    fang(root,.746*s,.688,0,.101,.332,-s*.37);
+    oval(root,.343*s,-.121,.142,.147,.133,.169);
+    oval(root,.225*s,.02,.309,.17,.072,.068,rim).rotation.z=s*.37;
+    box(root,.234*s,.157,.282,.424,.104,.14,.045).rotation.z=s*.39;
+    tube(jaw,[[.347*s,.135,0],[.32*s,-.206,.148],[.20*s,-.316,.284],[0,-.338,.319]],.066);
+    fang(root,.272*s,-.36,.291,.067,.277,pi);
+  }
+  for(let j=-2;j<=2;j++){
+    fang(root,.083*j,-.345,.298,.049,.153,pi);
+    fang(jaw,.083*j,-.24,.304,.044,.139);
+  }
+  root.userData.animate=t=>{jaw.rotation.x=.39+.33*Math.sin(t*3);root.rotation.y=.18*Math.cos(t*1.3)};
+}
+
 const build = [
   hand,
   horn,
@@ -1442,11 +1567,13 @@ const build = [
   warAxe,
   morningStar,
   cobra,
+  trap, firestorm, wreckingBall, wings, saw, skull,
 ];
 // Grip attachment points in each mesh's local space.
 const anchor = [
   -0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83, -0.48, -0.72,
   -0.46, -0.68, -0.6, -0.64, -0.78, -0.78, -0.65, -0.72, -0.76, -0.7,
+  -.62,-.78,-.84,-.57,-.78,-.62,
 ];
 
 export function initConstructs() {
@@ -1488,7 +1615,7 @@ export function initConstructs() {
     shared.fill.value = power;
     shared.release.value = fade;
     shared.flexion.value = 0;
-    shared.variant.value = i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
+    shared.variant.value = i >= 24 ? 4 : i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
     const o = cache[i];
     const drift = 1 + shared.heat.value * Math.sin(time * 15) * 0.85;
     o.rotation.set(

@@ -116,13 +116,14 @@ export function energize(model) {
 
 let inspector, lastDraw;
 export async function initRing(id = 0) {
-  const red = id === 4,
+  const blue = id === 5 || id === 6,
+    red = id === 4,
     fear = id === 3,
     guy = id === 1 || fear,
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      red
+      blue ? (id === 6 ? './assets/Hope2011.glb' : './assets/Hope.glb') : red
         ? './assets/Rage.glb'
         : fear
           ? './assets/Sinestro.glb?v=27'
@@ -176,14 +177,14 @@ export async function initRing(id = 0) {
   light(0xfff4e4, 2.3, 4, 7, 6);
   light(0xbcffdf, 1.6, -4, 2, -4);
   light(0xe1f2ff, 0.78, -4, -2, 3);
-  const key = new T.PointLight(red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
+  const key = new T.PointLight(blue ? 0x2caaff : red ? 0xff1427 : fear ? 0xffc200 : 0x21ff66, 0, 24);
   key.position.z = 19;
   rig.add(key);
   const edge = new T.DirectionalLight(red ? 0xff2c31 : 0x42ff76, 0);
   edge.position.set(3, -1, -4);
   scene.add(edge);
   // Keep the dark returns of each optical step readable under power.
-  if (id === 0 && lens.vertexColors) {
+  if ((id === 0 || blue) && lens.vertexColors) {
     lens.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -238,7 +239,11 @@ export async function initRing(id = 0) {
       enamel.emissive.setRGB(0.073 + 0.31 * power, 0.001, 0.004);
     }
     if (legacy) lens.emissive.setRGB(0.18, 0.44 + power * 2, 0.3 + power * 0.55);
-    const cinematic = !red && !legacy && !guy && !wear && power > 0;
+    if (blue) {
+      lens.emissive.setRGB(.002, .115 + power * .54, .385 + power * 1.2);
+      enamel.emissive.setRGB(.001, .028 + power * .16, .104 + power * .29);
+    }
+    const cinematic = !blue && !red && !legacy && !guy && !wear && power > 0;
     scene.environmentIntensity = cinematic ? 0.31 : 0.8;
     edge.intensity = cinematic ? 7 : 0;
     renderer.toneMappingExposure = cinematic ? 0.86 : 1.02;

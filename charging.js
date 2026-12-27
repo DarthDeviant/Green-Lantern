@@ -121,10 +121,11 @@ export class Station {
   select(id, model) {
     this.battery.select(id);
     // The socket is chosen separately from the ring that slides into it.
-    const modelId = this.battery.yellow ? 3 : this.battery.red ? 4 : id;
+    const modelId = this.battery.blue ? (id === 2 ? 6 : 5) : this.battery.yellow ? 3 : this.battery.red ? 4 : id;
     this.id = id = this.battery.lampId;
+    this.slider.closest('#station').classList.toggle('ocean', id === 5);
     this.slider.closest('#station').dataset.lamp =
-      this.battery.target === 'fear' ? 'fear' : ['hal', 'guy', 'legacy', 'rage', 'hope'][id];
+      this.battery.target === 'fear' ? 'fear' : ['hal', 'guy', 'legacy', 'rage', 'hope', 'hope'][id];
     if (this.assetId !== id) {
       this.slider.classList.remove('charged');
       this.canvas.hidden = true;
@@ -140,7 +141,7 @@ export class Station {
             'Guy Gardner',
             'Hal Jordan · 2011',
             'Red Lantern Corps',
-            'Blue Lantern Corps',
+            'Blue Lantern Corps', 'Blue Lantern · 2011',
           ][id];
     this.poster =
       './assets/' +
@@ -149,7 +150,7 @@ export class Station {
         'guy-hero.webp',
         'legacy-hero.webp?v=16',
         'fear-idle.webp?v=27',
-        'rage-idle.webp',
+        'rage-idle.webp', 'hope-idle.png', 'hope2011-idle.png',
       ][modelId];
     this.side =
       './assets/' +
@@ -158,7 +159,7 @@ export class Station {
         'guy-side.webp',
         'legacy-side.webp?v=16',
         'fear-side.webp?v=27',
-        'rage-side.webp',
+        'rage-side.webp', 'hope-side.png', 'hope2011-side.png',
       ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
@@ -178,7 +179,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=27');
+      const { makeLantern } = await import('./model-source/lantern.js?v=29');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;
@@ -300,7 +301,7 @@ export class Station {
     // the fixed dock camera. Continue drawing the moving ring in 3D.
     if (lit && this.id && t - this.lastLitDraw > 238 && !reduced.matches) this.slowLighting = true;
     this.lastLitDraw = t;
-    const baked = !this.fidelity && lit && this.id && age >= 520 && this.slowLighting && !back;
+    const baked = !this.fidelity && lit && this.id && this.id < 4 && age >= 520 && this.slowLighting && !back;
     let lens;
     if (!baked && this.render && this.model && (!this.id || this.batteryModel)) {
       const w = Math.min(

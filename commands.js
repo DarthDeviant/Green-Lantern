@@ -88,6 +88,7 @@ export const voiceGroups = [
     ['yellow lantern', 'yellow battery', 'sinestro lantern'],
     ['red lantern', 'red battery'],
     ['red ring', 'rage ring'],
+    ['blue ring', 'hope ring'],
     ['cancel purification', 'cancel transfer'],
     ['yes'],
     ['no'],

@@ -4,7 +4,7 @@ import * as sound from './sound.js?v=24';
 // Seconds of sustained use from full charge, ordered by construct model.
 const runtime = [
   100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55, 86, 72, 145, 65,
-  75, 48, 52,
+  75, 48, 70, 36, 44, 65, 58, 48, 52,
 ];
 // Milliseconds of visible time with Guy selected. Additional charges lift the
 // ceiling without jumping the current color, even for back-to-back oaths.
@@ -39,7 +39,7 @@ export class Battery {
     this.unlocked = new Set(['will']);
     try {
       const saved = JSON.parse(localStorage.getItem('lantern-corps-v1'));
-      for (const key of ['fear', 'rage'])
+      for (const key of ['fear', 'rage', 'hope'])
         if (saved?.unlocked?.includes(key)) this.unlocked.add(key);
       this.slots = this.slots.map((_, i) =>
         this.unlocked.has(saved?.slots?.[i]) ? saved.slots[i] : 'will',
@@ -78,9 +78,13 @@ export class Battery {
         this.locked = false;
         this.docked = false;
         const changed = this.requiresOath;
+        const healed = this.red && this.target === 'hope';
         if (changed) {
-          // Hope heals the bearer. It is a destination, never a wearable slot.
-          if (this.target === 'hope') this.target = 'will';
+          // One oath to heal Red. A second, deliberate choice to wear Blue.
+          if (healed) {
+            this.unlocked.add('hope');
+            this.target = 'will';
+          }
           this.slots[this.id] = this.target;
           this.unlocked.add(this.target);
           if (this.id === 1 || this.unlocked.has('fear')) {
@@ -99,7 +103,7 @@ export class Battery {
         }
         sound.recharged();
         this.station.finish();
-        onFull(changed);
+        onFull(changed, healed);
       }
       this.paint();
     };
@@ -141,6 +145,7 @@ export class Battery {
   get current() {
     return this.slots[this.id];
   }
+  get blue() { return this.current === 'hope'; }
   get red() {
     return this.current === 'rage';
   }
@@ -151,7 +156,7 @@ export class Battery {
     return this.current !== 'will';
   }
   get purifying() {
-    return this.red ? this.target === 'hope' : this.yellow && this.target === 'will';
+    return this.red ? this.target === 'hope' : (this.yellow || this.blue) && this.target === 'will';
   }
   get resisting() {
     return this.purifying || (this.id === 1 && this.path === 'resist');
@@ -160,7 +165,7 @@ export class Battery {
     return this.resisting || this.target !== this.current;
   }
   get lampId() {
-    if (this.target === 'hope') return 4;
+    if (this.target === 'hope') return this.id === 2 ? 5 : 4;
     if (this.target === 'rage') return 3;
     if (this.target === 'fear') return 1;
     if (this.resisting || (this.id === 1 && this.unlocked.has('fear'))) return 0;
@@ -174,7 +179,6 @@ export class Battery {
   }
   available(key) {
     if (this.red) return key === 'hope' || key === 'rage';
-    if (key === 'hope') return false;
     if (this.id === 1 && this.path === 'resist') return key === 'will';
     return this.unlocked.has(key) || (key === 'fear' && this.id === 1 && this.path === 'pledge');
   }
@@ -195,7 +199,7 @@ export class Battery {
     this.save();
   }
   get corruption() {
-    return this.yellow ? 1 : this.red ? 0 : this.id === 1 ? this.stain : 0;
+    return this.yellow ? 1 : this.red || this.blue ? 0 : this.id === 1 ? this.stain : 0;
   }
   select(id) {
     if (this.id === id) return;
