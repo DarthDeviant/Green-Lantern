@@ -308,24 +308,10 @@ if (rage) {
   bezel(8.68, 10.13, 10.79, 13.92, 0.18, 'Broad gold bezel', gold);
   bezel(5.27, 8.76, 11.23, 13.59, 0.15, 'Ruby field', green);
   bezel(5.02, 5.35, 11.46, 13.82, 0.085, 'Gold iris', gold);
-  const lens = [
-    [0, 11.36],
-    [5.11, 11.36],
-    [5.11, 13.42],
-  ];
-  for (let i = 0; i < 11; i++) {
-    const r = 5.07 - i * 0.437,
-      z = 13.52 + 0.24 * (1 - (r / 5.07) ** 2);
-    lens.push(
-      [r, z],
-      [r - 0.076, z + 0.16],
-      [r - 0.127, z + 0.172],
-      [r - 0.195, z + 0.132],
-      [r - 0.406, z + 0.006],
-    );
-  }
-  lens.push([0.2, 13.85], [0, 13.87]);
-  turn('Eleven concentric Fresnel steps', lens, core, 160, false);
+  const lens = fresnel(5.07, 11.36, 13.73, 11);
+  const optic = turn('Eleven concentric Fresnel steps', lens.points, core, 160, false);
+  shadeLens(optic.geometry, lens.transmission, T);
+  core.vertexColors = true;
   const cut = [];
   function facet(a, b, c, d) {
     const mid = [
@@ -418,7 +404,7 @@ if (rage) {
     [4.59,12.12], [6.82,12.12], [6.82,13.01], [6.79,13.14],
     [6.72,13.23], [6.52,13.28], [5.2,13.34], [4.68,13.36], [4.59,13.3],
   ], green);
-  const lens = fresnel(4.6, 12, 13.34, 0.2, 11);
+  const lens = fresnel(4.6, 12, 13.4, 11);
   const optic = turn('Emerald • eleven Fresnel steps', lens.points, core, 160, false);
   shadeLens(optic.geometry, lens.transmission, T);
   core.vertexColors = true;

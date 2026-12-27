@@ -4,7 +4,9 @@ import * as sound from './sound.js?v=24';
 // Seconds of sustained use from full charge, ordered by construct model.
 const runtime = [
   100, 125, 18, 120, 75, 145, 22, 128, 72, 105, 180, 86, 65, 110, 40, 96, 32, 55, 86, 72, 145, 65,
-  75, 48, 70, 36, 44, 65, 58, 48, 52,
+  75, 48, 70, 36, 44, 65, 58, 48,
+  125, 135, 160, 120, 92, 70, // Hope
+  52, // Hidden vessel
 ];
 // Milliseconds of visible time with Guy selected. Additional charges lift the
 // ceiling without jumping the current color, even for back-to-back oaths.
@@ -189,7 +191,8 @@ export class Battery {
     return this.id === 1 && !this.resisting && this.cycles >= 2;
   }
   available(key) {
-    if (this.blue) return key !== 'will' && this.unlocked.has(key);
+    // A Blue ring can transfer to any unlocked Corps, including Green.
+    if (this.blue) return this.unlocked.has(key);
     if (this.red) return key === 'hope' || key === 'rage';
     if (this.id === 1 && this.path === 'resist') return key === 'will';
     return this.unlocked.has(key) || (key === 'fear' && this.id === 1 && this.path === 'pledge');

@@ -1,6 +1,6 @@
 // Side-on power battery. The ring and port share an axis and contact plane.
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=30';
+import { studio } from '../ring.js?v=31';
 export function makeLantern(canvas) {
   const scene = new T.Scene(),
     rig = new T.Group();
@@ -264,7 +264,7 @@ export function makeLantern(canvas) {
   async function load(id) {
     const filename = id === 5 ? 'HopeBattery2011' : id === 4 ? 'HopeBattery' : id === 3 ? 'RedLantern' : id === 1 ? 'DarkLantern' : 'PrismLantern';
     const { scene: body } = await new T.GLTFLoader().loadAsync(
-      new URL('../models/' + filename + '.glb?v=30', import.meta.url).href,
+      new URL('../models/' + filename + '.glb?v=31', import.meta.url).href,
     );
     body.scale.setScalar(16.7);
     const emitters = new Set();

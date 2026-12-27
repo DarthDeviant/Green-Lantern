@@ -161,7 +161,7 @@ function blueRing(legacy){
     glyph(root,crest,8.84,14.035,.643);
     part(root,new T.TorusGeometry(9.68,.161,10,112),crest,0,0,13.99);
     part(root,new T.TorusGeometry(3.84,.089,10,96),crest,0,0,14.56);
-    const optic=fresnel(3.78,14.05,14.59,.407,10);
+    const optic=fresnel(3.78,14.05,14.69,10);
     lens.vertexColors=true;
     const iris=turn(root,lens,optic.points);
     shadeLens(iris.geometry,optic.transmission,T);

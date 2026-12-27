@@ -123,15 +123,15 @@ export async function initRing(id = 0) {
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      blue ? (id === 6 ? './assets/Hope2011.glb?v=30' : './assets/Hope.glb?v=30') : red
-        ? './assets/Rage.glb'
+      blue ? (id === 6 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=31') : red
+        ? './assets/Rage.glb?v=31'
         : fear
-          ? (id === 7 ? './assets/Sinestro2011.glb?v=30' : './assets/Sinestro.glb?v=30')
+          ? (id === 7 ? './assets/Sinestro2011.glb?v=31' : './assets/Sinestro.glb?v=31')
           : legacy
             ? './models/GildedEmerald.glb?v=16'
             : guy
               ? './assets/Gardner.glb?v=5'
-              : './assets/Emerald.glb?v=27',
+              : './assets/Emerald.glb?v=31',
       import.meta.url,
     ).href,
   );
@@ -184,7 +184,7 @@ export async function initRing(id = 0) {
   edge.position.set(3, -1, -4);
   scene.add(edge);
   // Keep the dark returns of each optical step readable under power.
-  if ((id === 0 || blue) && lens.vertexColors) {
+  if ((id === 0 || blue || red) && lens.vertexColors) {
     lens.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',

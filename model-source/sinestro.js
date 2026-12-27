@@ -184,7 +184,7 @@ if (legacy) {
     }),
   ]);
 } else {
-  const iris = fresnel(3.04, 14.08, 14.48, .355, 8);
+  const iris = fresnel(3.04, 14.08, 14.55, 8);
   const optic = profile('Amber Fresnel - convex', core, iris.points);
   shadeLens(optic.geometry, iris.transmission, T);
 }

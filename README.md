@@ -1,6 +1,6 @@
 # Green Lantern Corps · Sector 2814
 
-Three virtual rings, three matching lanterns and twenty-four 3D constructs including six exclusive to the Sinestro ring. The app runs as a static website. All fonts, artwork and tracking files are included.
+Three starting rings and 36 animated constructs, including six each for Sinestro, Red and Blue. The app runs as a static website. All fonts, artwork and tracking files are included.
 
 ## Run locally
 
@@ -41,9 +41,11 @@ The Sinestro ring has its own oath and six gold constructs. Under Charge rings, 
 
 ### Hidden lanterns
 
-Hal’s hidden construct adds a battery to the charging station once it forms. The Red Lantern oath completes the transformation. The Red model uses Hal’s silver casting with flared gold prongs, faceted rubies and a stepped lens. Use `?rage` when generating the ring from `model-source/model.js`. Use `model-source/red-lantern.js` for the Red battery and add `?hope` for Blue.
+Hal’s hidden construct adds a battery to the charging station once it forms. The Red Lantern oath completes the transformation. The Red model uses Hal’s silver casting with flared gold prongs, faceted rubies and a stepped lens. Use `?rage` when generating the ring from `model-source/model.js`. Use `model-source/red-lantern.js` for the Red battery and `model-source/hope.js?model=battery` for Blue. Add `&origin=2011` for the 2011 battery.
 
 The charging station remembers unlocked Corps and each bearer’s last completed transformation in local storage. Choose an unlocked lantern and recite its oath. After unlocking Sinestro, Guy stays green at Hal’s lantern and turns yellow only at the Sinestro lantern. Voice commands include “red lantern”, “yellow lantern” and “green lantern”, followed by “charge ring”. Say “purify ring” to restore a yellow ring at Hal’s lantern. Only the Blue Lantern oath at the Blue battery can purify a Red ring. During an oath, say “disconnect” to pause or “red battery”, “yellow battery” or “green battery” to change the destination. Changing the bearer or target clears partial words. Quick Charge is available only within the current Corps. Before Sinestro is unlocked, Guy’s gradual color change uses session storage.
+
+Blue rings cannot be purified. To change Corps, select any other unlocked lantern (including Green) and recite its oath or use **Transform without oath**. A transfer changes only the active bearer and keeps the collection intact. Both Blue ring designs project Peace dove, Healing heart, Guiding star, Lotus bloom, Lighthouse and Tree of life. Say a name or use “construct one” through “construct six”.
 
 The ring starts at 100%. All three rings share one reserve while the page is open. Keeping a construct active consumes charge. Releasing it or turning off constructs stops the drain. A full charge can sustain the cube for 18 seconds or the shield for 22 seconds. The band lasts 180 seconds. Other constructs fall between these extremes.
 
@@ -73,14 +75,14 @@ Grab Hal’s hammer and swing it to the edge of the viewer or bring it to a shar
 
 ## 3D constructs
 
-| Key | Hal Jordan | Guy Gardner | 2011 |
-| --- | --- | --- | --- |
-| 1 | Shield | The Finger | Hot rod |
-| 2 | Blade | Megaphone | Energy orb |
-| 3 | Hammer | Cube | Bridge |
-| 4 | Lance | Oven mitts | Twin blades |
-| 5 | Band | Claw | Brick wall |
-| 6 | Drill | Muzzle | Twin jets |
+| Key | Hal Jordan | Guy Gardner | 2011 | Sinestro | Red | Blue |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Shield | The Finger | Hot rod | Scythe | Steel trap | Peace dove |
+| 2 | Blade | Megaphone | Energy orb | Trident | Fire tornado | Healing heart |
+| 3 | Hammer | Cube | Bridge | Throwing star | Wrecking ball | Guiding star |
+| 4 | Lance | Oven mitts | Twin blades | War axe | Bat wings | Lotus bloom |
+| 5 | Band | Claw | Brick wall | Morning star | Buzz saw | Lighthouse |
+| 6 | Drill | Muzzle | Twin jets | Cobra | Demon skull | Tree of life |
 
 Constructs float a short distance from the ring. The shield and cube grow around the visible wearer. The app estimates the wearer’s outline locally with MediaPipe Selfie Segmenter and uses a frame-sized approximation when the outline is unavailable. A shader reveals the surface from the attachment point and dissolves it on release. The web app uses prerendered views while loading and on browsers without WebGL 2.
 
@@ -94,7 +96,7 @@ Constructs float a short distance from the ring. The shield and cube grow around
 - `app.js` handles the camera, demo, controls and canvas rendering.
 - `interaction.js` controls free-hand pickup, placement, release and the independent fit of each mitt. `megaphone.js` handles mic permission, audio processing and cleanup.
 - `detection.js` and `hand-worker.js` process one frame at a time. The tracker prefers hardware WebGL where supported and falls back to CPU inference. Browsers without worker support use the main thread. The camera sends the newest available frame when tracking is free and keeps each result paired with its source image. `fitting.js` handles hand selection, fit, smoothing and gesture recognition.
-- `hardlight.js` defines all twenty-four constructs and their shaders. `sound.js` mixes effects in `assets/` with synthesized tones for constructs and the charging station.
+- `hardlight.js` defines all 36 constructs and their shaders. `sound.js` mixes effects in `assets/` with synthesized tones for constructs and the charging station.
 - `assets/` contains the 3D rings, fallback renders, construct thumbnails, logo and fonts.
 - `vision/` contains MediaPipe Tasks Vision 0.10.21 and the float16 Hand Landmarker model v1. The tracking runtime loads on camera use.
 

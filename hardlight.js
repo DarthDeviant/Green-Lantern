@@ -112,7 +112,7 @@ void main(){
  }
  // A moving boundary in the existing volume brings out gold filaments
  // first. Remap the radiance so the panes and bright edges keep their depth.
- if(corruption < -1.5) {
+ if(variant==5. || corruption < -1.5) {
     float l=max(color.g,color.b);
     color=vec3(.24*l,.731*l,1.13*l)+vec3(.69,.33,.17)*smoothstep(.7,1.2,l);
  }else if(corruption<0. || variant==4.){
@@ -1542,6 +1542,277 @@ function skull(root){
   root.userData.animate=t=>{jaw.rotation.x=.39+.33*Math.sin(t*3);root.rotation.y=.18*Math.cos(t*1.3)};
 }
 
+// Hope. Keep the animated parts attached to local hinges as the ring turns.
+function dove(root) {
+  const bird = group(root, 0, -0.08);
+  const wings = [];
+  oval(bird, 0, 0, 0, 0.145, 0.31, 0.2);
+  oval(bird, 0.075, 0.246, 0.102, 0.133, 0.135, 0.136, rim);
+  oval(bird, 0.151, 0.272, 0.205, 0.027, 0.027, 0.021);
+  add(bird, new T.CylinderGeometry(0, 0.046, 0.153, 8), rim, 0.244, 0.242, 0.134).rotation.z = -1.72;
+  for (let j = -3; j <= 3; j++) {
+    oval(bird, 0.05 * j, -0.343, -0.08, 0.059, 0.234, 0.042, rim).rotation.z = 0.176 * j;
+  }
+  for (const sign of [-1, 1]) {
+    const wing = group(bird, sign * 0.085, 0.075);
+    wing.scale.x = sign;
+    wings.push(wing);
+    oval(wing, 0.218, 0.072, 0, 0.32, 0.167, 0.063).rotation.z = 0.41;
+    for (let j = 0; j < 9; j++) {
+      const a = 0.24 + j * 0.116;
+      const feather = group(wing, 0.32 + j * 0.038, -0.142 + j * 0.057, -0.012 * j);
+      feather.rotation.z = a;
+      oval(feather, 0, 0, 0, 0.164 + 0.018 * j, 0.065, 0.038, j % 2 ? green : rim);
+      oval(feather, -0.1, 0.005, 0.049, 0.13, 0.039, 0.024);
+    }
+  }
+  root.userData.animate = (t) => {
+    const beat = Math.sin(t * 4);
+    bird.position.y = -0.08 + 0.043 * Math.cos(t * 4);
+    for (let j = 0; j < 2; j++) {
+      const s = j ? 1 : -1;
+      wings[j].rotation.z = s * (0.09 + 0.34 * beat);
+      wings[j].rotation.y = s * 0.37 * Math.cos(t * 4);
+    }
+  };
+}
+
+function heart(root) {
+  const pulse = group(root);
+  // A closed, softly bevelled heart with a pulse tracing its front face.
+  const loop = Array.from({ length: 65 }, (_, i) => {
+    const a = (i * tau) / 64;
+    return [
+      0.7 * Math.sin(a) ** 3,
+      0.073 + 0.043 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)),
+      0,
+    ];
+  });
+  tube(pulse, loop, 0.042, rim);
+  const vertices = [];
+  for (let j = 1; j < loop.length; j++) {
+    for (const z of [-0.19, 0.19]) vertices.push(...loop[j - 1], ...loop[j], 0, 0, z);
+  }
+  const body = new T.BufferGeometry();
+  body.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+  body.computeVertexNormals();
+  add(pulse, body, glass);
+  const wave = [
+    [-0.62, 0],
+    [-0.35, 0],
+    [-0.24, 0.115],
+    [-0.13, -0.136],
+    [0.012, 0.335],
+    [0.143, -0.26],
+    [0.251, 0.04],
+    [0.33, 0],
+    [0.62, 0],
+  ];
+  tube(
+    pulse,
+    wave.map(([x, y]) => [x, y, 0.21]),
+    0.026,
+    rim,
+  );
+  const spark = oval(pulse, 0, 0, 0.21, 0.056, 0.056, 0.056, rim);
+  root.userData.animate = (t) => {
+    const phase = (t * 0.84) % 1;
+    pulse.scale.setScalar(
+      1 +
+        0.105 * Math.exp(-((phase - 0.42) ** 2) * 330) +
+        0.06 * Math.exp(-((phase - 0.61) ** 2) * 390),
+    );
+    const u = phase * (wave.length - 1),
+      k = Math.floor(u);
+    spark.position.set(...wave[k].map((v, i) => v + (wave[k + 1][i] - v) * (u - k)), 0.22);
+  };
+}
+
+function guidingStar(root) {
+  const compass = group(root);
+  for (const r of [0.536, 0.602]) add(compass, new T.TorusGeometry(r, 0.014, 8, 72), rim);
+  for (let i = 0; i < 32; i++) {
+    const a = (tau * i) / 32;
+    box(
+      compass,
+      0.565 * Math.sin(a),
+      0.565 * Math.cos(a),
+      0,
+      0.013,
+      0.049,
+      0.022,
+      0.004,
+      rim,
+    ).rotation.z = -a;
+  }
+  const star = group(root);
+  for (let i = 0; i < 8; i++) {
+    const ray = group(star);
+    ray.rotation.z = (i * pi) / 4;
+    const length = i % 2 ? 0.46 : i % 4 ? 0.7 : 0.89;
+    const w = i % 2 ? 0.083 : 0.135;
+    const g = new T.BufferGeometry();
+    g.setAttribute(
+      'position',
+      new T.Float32BufferAttribute(
+        [-w, 0.134, 0, w, 0.134, 0, 0, 0, 0.21, 0, length, 0, 0, 0, -0.21],
+        3,
+      ),
+    );
+    g.setIndex([0, 2, 3, 3, 2, 1, 1, 4, 3, 3, 4, 0, 0, 4, 2, 1, 2, 4]);
+    const faces = g.toNonIndexed();
+    faces.computeVertexNormals();
+    add(ray, faces, i % 2 ? green : rim);
+  }
+  oval(star, 0, 0, 0.17, 0.104, 0.104, 0.103, rim);
+  root.userData.animate = (t) => {
+    compass.rotation.z = t * 0.17;
+    star.rotation.z = 0.155 * Math.sin(t * 1.4);
+    star.scale.setScalar(0.96 + 0.04 * Math.cos(t * 2.6));
+  };
+}
+
+function lotus(root) {
+  const flower = group(root, 0, -0.32);
+  flower.rotation.x = 0.31;
+  const petals = [];
+  for (let layer = 0; layer < 3; layer++) {
+    const count = 10 - 2 * layer;
+    for (let i = 0; i < count; i++) {
+      const stem = group(flower);
+      stem.rotation.y = (tau * (i + 0.5 * layer)) / count;
+      const hinge = group(stem, 0, 0, 0.07);
+      const petal = spun(
+        hinge,
+        [
+          [0, 0],
+          [0.11, 0.15],
+          [0.196, 0.4],
+          [0.174, 0.58],
+          [0.113, 0.71],
+          [0, 0.91],
+        ],
+        layer === 1 ? rim : green,
+      );
+      petal.scale.set(1, 1 - layer * 0.085, 0.39);
+      petals.push([hinge, layer, i]);
+    }
+  }
+  oval(flower, 0, 0.55, 0, 0.173, 0.192, 0.173, rim);
+  for (let j = 0; j < 3; j++) circle(root, -0.49 - 0.045 * j, 0.45 + 0.17 * j, 0.01).rotation.x += 0.24;
+  root.userData.animate = (t, p) => {
+    flower.rotation.y = t * 0.24;
+    for (const [petal, layer, i] of petals)
+      petal.rotation.x = 0.12 + p * (1.21 - layer * 0.46 + 0.09 * Math.sin(t * 1.7 + i * 0.32));
+  };
+}
+
+function lighthouse(root) {
+  spun(root, [
+    [0, -0.78],
+    [0.4, -0.78],
+    [0.4, -0.68],
+    [0.29, -0.63],
+    [0.158, 0.345],
+    [0.283, 0.38],
+    [0.283, 0.425],
+    [0, 0.425],
+  ]);
+  for (let i = 0; i < 3; i++) {
+    const y = -0.52 + 0.277 * i;
+    circle(root, y, 0.287 - 0.037 * i, 0.027);
+    oval(root, 0, y + 0.144, 0.24 - 0.037 * i, 0.035, 0.061, 0.034, rim);
+  }
+  for (const r of [0.365, 0.419, 0.7]) circle(root, r, 0.258, 0.019);
+  add(root, new T.CylinderGeometry(0.01, 0.301, 0.183, 32), green, 0, 0.806);
+  oval(root, 0, 0.91, 0, 0.033, 0.044, 0.033, rim);
+  for (let i = 0; i < 6; i++)
+    add(
+      root,
+      new T.CylinderGeometry(0.014, 0.014, 0.28, 8),
+      rim,
+      0.224 * Math.sin((tau * i) / 6),
+      0.56,
+      0.224 * Math.cos((tau * i) / 6),
+    );
+  oval(root, 0, 0.56, 0, 0.121, 0.121, 0.121, rim);
+  const beacon = group(root, 0, 0.56);
+  for (const s of [-1, 1]) {
+    const cone = add(beacon, new T.CylinderGeometry(0.02, 0.183, 0.81, 32, 1, true), glass, 0.47 * s);
+    cone.rotation.z = (s * pi) / 2;
+  }
+  const waves = [0, 1, 2].map((i) => circle(root, -0.8, 0.45 + i * 0.13, 0.013));
+  root.userData.animate = (t) => {
+    beacon.rotation.y = t * 1.53;
+    waves.forEach((w, i) => {
+      w.position.y = -0.79 + 0.033 * Math.sin(t * 2.6 - i);
+      w.rotation.x = pi / 2 + 0.107;
+    });
+  };
+}
+
+function treeOfLife(root) {
+  const crown = group(root, 0, -0.15);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x = s * (0.25 + 0.127 * i);
+      tube(
+        root,
+        [
+          [0, -0.34, 0],
+          [0.08 * s, -0.58, 0],
+          [x * 0.57, -0.69, i * 0.03],
+          [x, -0.81 + 0.03 * i, 0.02],
+        ],
+        0.034,
+      );
+    }
+  }
+  tube(
+    root,
+    [
+      [0, -0.67, 0],
+      [0.033, -0.41, 0],
+      [-0.018, -0.158, 0],
+      [0, 0.147, 0],
+    ],
+    0.087,
+  );
+  for (let i = 0; i < 9; i++) {
+    const a = (i - 4) * 0.326,
+      x = Math.sin(a) * 0.65,
+      y = 0.12 + 0.66 * Math.cos(a),
+      z = 0.117 * Math.sin(i * 2);
+    tube(
+      crown,
+      [
+        [0, 0, 0],
+        [0.35 * x, 0.35 * y, z * 0.2],
+        [x * 0.67, 0.56 * y, z],
+        [x, y, z],
+      ],
+      0.034,
+    );
+    for (let j = -1; j <= 1; j++) {
+      const leaf = oval(
+        crown,
+        x + 0.116 * j,
+        y + 0.056 - 0.086 * Math.abs(j),
+        z + 0.084 * j,
+        0.074,
+        0.159,
+        0.044,
+        j ? green : rim,
+      );
+      leaf.rotation.z = -a * 0.5 - j * 0.68;
+    }
+  }
+  root.userData.animate = (t, p) => {
+    crown.rotation.z = 0.08 * Math.sin(t * 1.72);
+    crown.scale.setScalar(0.53 + 0.47 * p);
+  };
+}
+
 const build = [
   hand,
   horn,
@@ -1568,12 +1839,14 @@ const build = [
   morningStar,
   cobra,
   trap, firestorm, wreckingBall, wings, saw, skull,
+  dove, heart, guidingStar, lotus, lighthouse, treeOfLife,
 ];
 // Grip attachment points in each mesh's local space.
 const anchor = [
   -0.89, -0.684, 0, -0.75, -0.88, -0.56, 0, -0.717, -0.72, -0.72, -0.688, -0.83, -0.48, -0.72,
   -0.46, -0.68, -0.6, -0.64, -0.78, -0.78, -0.65, -0.72, -0.76, -0.7,
   -.62,-.78,-.84,-.57,-.78,-.62,
+  -.5, -.66, -.84, -.54, -.8, -.8,
 ];
 
 export function initConstructs() {
@@ -1615,7 +1888,7 @@ export function initConstructs() {
     shared.fill.value = power;
     shared.release.value = fade;
     shared.flexion.value = 0;
-    shared.variant.value = i >= 24 ? 4 : i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
+    shared.variant.value = i >= 30 ? 5 : i >= 24 ? 4 : i >= 18 ? 3 : i >= 12 ? 2 : i === 2 || i === 6 ? 1 : 0;
     const o = cache[i];
     const drift = 1 + shared.heat.value * Math.sin(time * 15) * 0.85;
     o.rotation.set(

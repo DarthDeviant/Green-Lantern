@@ -1,5 +1,5 @@
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=30';
+import { studio } from '../ring.js?v=31';
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('#status');
 const scene = new T.Scene(),
@@ -59,9 +59,9 @@ async function choose(i) {
   index = i;
   document.body.classList.toggle('red', i===3 || i===4);
   document.body.classList.toggle('blue',i>=5);
-  document.querySelector('header img').src = i>=5 ? '../assets/hope.svg?v=30' : i >= 3 ? '../assets/rage.svg' : '../assets/mark.svg';
+  document.querySelector('header img').src = i>=5 ? '../assets/hope.svg?v=31' : i >= 3 ? '../assets/rage.svg' : '../assets/mark.svg';
   const path = ([3,5,7].includes(i) ? '../assets/' : './') + models[i] + '.glb';
-  document.querySelector('a').href = path + '?v=30';
+  document.querySelector('a').href = path + '?v=31';
   document
     .querySelectorAll('nav button')
     .forEach((b, j) => b.setAttribute('aria-pressed', j === i));
@@ -74,7 +74,7 @@ async function choose(i) {
       renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
       renderer.toneMapping = T.ACESFilmicToneMapping;
     }
-    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=30'));
+    const loaded = await (cache[i] ??= new T.GLTFLoader().loadAsync(path + '?v=31'));
     if (i !== index) return;
     model = loaded.scene;
     model.scale.setScalar([5.25, 5.88, 55, 40, 5.95, 54, 5.95, 54, 5.95][i]);

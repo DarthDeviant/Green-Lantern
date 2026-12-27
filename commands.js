@@ -170,6 +170,7 @@ const actions = [
   'star',
   'snake',
   'sickle',
+  'dove', 'heart', 'lotus', 'tree', 'light house',
   'battle ax',
   '[unk]',
 ];

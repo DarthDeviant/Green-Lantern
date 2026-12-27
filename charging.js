@@ -158,20 +158,20 @@ export class Station {
     this.poster =
       './assets/' +
       [
-        'hero.png?v=27',
+        'hero.png?v=31',
         'guy-hero.webp',
         'legacy-hero.webp?v=16',
-        'fear-idle.png?v=30',
-        'rage-idle.webp', 'hope-idle.png?v=30', 'hope2011-idle.png?v=30', 'fear2011-idle.png?v=30',
+        'fear-idle.png?v=31',
+        'rage-idle.webp?v=31', 'hope-idle.png?v=31', 'hope2011-idle.png?v=31', 'fear2011-idle.png?v=31',
       ][modelId];
     this.side =
       './assets/' +
       [
-        'side.png?v=27',
+        'side.png?v=31',
         'guy-side.webp',
         'legacy-side.webp?v=16',
-        'fear-side.png?v=30',
-        'rage-side.webp', 'hope-side.png?v=30', 'hope2011-side.png?v=30', 'fear2011-side.png?v=30',
+        'fear-side.png?v=31',
+        'rage-side.webp?v=31', 'hope-side.png?v=31', 'hope2011-side.png?v=31', 'fear2011-side.png?v=31',
       ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
@@ -191,7 +191,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=30');
+      const { makeLantern } = await import('./model-source/lantern.js?v=31');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;
