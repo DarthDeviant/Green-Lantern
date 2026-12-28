@@ -143,139 +143,171 @@ function signet() {
   return root;
 }
 function battery() {
-  const root = new T.Group();
-  const body = new T.Group();
-  body.position.y = -15;
+  const root = new T.Group(),
+    body = new T.Group();
   root.add(body);
-  part(body, new T.SphereGeometry(58, 72, 48), amber);
-  const tube = (pts, r, m) =>
-    part(
-      body,
-      new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((a) => new T.Vector3(...a))), 72, r, 12),
-      m,
-    );
-  // Flared top and base with machined black breaks and light pipes.
+  body.position.y = -15;
+  const shell = material('Tangerine lacquer', 0xff6108, 0.47, 0.23, 0x491100);
+  const copper = material('Burnished copper', 0xb83709, 0.87, 0.24, 0x230400);
+  const edge = material('Champagne bevel', 0xffaf50, 0.84, 0.21);
+  const reflector = material('Amber reflector', 0xff8426, 0.56, 0.28, 0xb84404);
+  const iris = material('Inner reflector', 0xffefc2, 0.14, 0.18, 0xffcb82);
+  const halo = material('Amber light pipe', 0xff920e, 0.19, 0.18, 0xff6f02);
+  // One round globe captured between two spun, bell-shaped shells.
+  part(body, new T.SphereGeometry(56, 96, 60), shell);
   for (const s of [-1, 1]) {
     const end = new T.Group();
-    body.add(end);
     end.rotation.z = s > 0 ? 0 : pi;
-    const lathe = (m, points) => turn(end, m, points, false);
-    lathe(amber, [
-      [0, 36],
-      [46, 36],
-      [38, 47],
-      [38, 54],
-      [51, 84],
-      [51, 88],
-      [48, 91],
-      [0, 91],
-    ]);
-    lathe(dark, [
-      [37, 47],
-      [40, 47],
-      [40, 53],
-      [38, 54],
-      [37, 54],
-    ]);
-    lathe(glass, [
-      [38, 49],
-      [40.4, 49],
-      [40.4, 51],
-      [38, 51],
-    ]);
-    lathe(dark, [
-      [49, 80],
-      [51.1, 82],
-      [51.4, 85],
-      [50, 85],
-    ]);
-    lathe(gold, [
-      [49, 85],
-      [51.5, 85],
-      [51.4, 86],
-      [49, 86],
-    ]);
-    lathe(dark, [
-      [0, 90],
-      [46, 90],
+    body.add(end);
+    const bell = (m, p) => turn(end, m, p, false);
+    bell(shell, [
+      [0, 42],
+      [37, 42],
+      [38, 43],
+      [38, 45],
+      [35, 47],
+      [34, 52],
+      [35, 55],
+      [38, 57],
+      [40, 62],
+      [46, 77],
+      [50, 82],
+      [51, 85],
+      [51, 89],
+      [50, 91],
+      [48, 92],
       [45, 92],
-      [0, 92],
+      [44, 90],
+      [42, 83],
+      [36, 74],
+      [0, 71],
     ]);
-    for (let j = 0; j < 16; j++) {
-      const a = (tau * j) / 16;
-      box(end, dark, 45 * Math.cos(a), 68, 45 * Math.sin(a), 1.3, 15, 2, 0.45).rotation.set(
-        0,
-        -a,
-        -0.4,
-        'YXZ',
-      );
-    }
-    const pin = new T.Group();
-    pin.rotation.y = (s * pi) / 2;
-    body.add(pin);
-    disc(pin, dark, 16, 54, 9);
-    disc(pin, amber, 13, 61, 6);
-    disc(pin, glass, 8, 66, 2);
-    disc(pin, gold, 5, 67, 2);
+    bell(copper, [
+      [34, 46],
+      [36, 47],
+      [36, 49],
+      [35, 50],
+      [34, 50],
+    ]);
+    bell(halo, [
+      [34, 49],
+      [35.4, 49.3],
+      [35.4, 50.7],
+      [34, 51],
+    ]);
+    bell(copper, [
+      [34, 51],
+      [36, 51],
+      [36, 53],
+      [34, 54],
+    ]);
+    bell(edge, [
+      [49, 90],
+      [50.65, 90],
+      [50.3, 91],
+      [49, 91.6],
+    ]);
+    bell(copper, [
+      [0, 72],
+      [37, 73],
+      [43, 85],
+      [44, 89],
+      [42, 90],
+      [40, 88],
+      [35, 78],
+      [0, 78],
+    ]);
+    bell(halo, [
+      [0, 78],
+      [34, 78],
+      [33, 79],
+      [0, 79],
+    ]);
+    if (s < 0)
+      bell(copper, [
+        [0, 89],
+        [46, 89],
+        [47, 92],
+        [46, 93],
+        [0, 93],
+      ]);
+    const pivot = new T.Group();
+    body.add(pivot);
+    pivot.rotation.y = (s * pi) / 2;
+    disc(pivot, copper, 15.5, 52, 4);
+    disc(pivot, shell, 13.5, 55, 10);
+    disc(pivot, edge, 10, 64, 2);
+    disc(pivot, copper, 8, 65, 3);
+    disc(pivot, halo, 4.2, 67, 1.5);
   }
-  const path = [
-    [-63, 0, 0],
-    [-74, 16, 0],
-    [-74, 84, 0],
-    [-53, 113, 0],
-    [0, 126, 0],
-    [53, 113, 0],
-    [74, 84, 0],
-    [74, 16, 0],
-    [63, 0, 0],
-  ];
-  tube(path, 4.4, amber);
-  tube(
-    path.map(([x, y]) => [x, y, 3.85]),
-    1.12,
-    gold,
-  );
-  tube(path.slice(3, 6), 5.54, dark);
-  tube(
-    path.slice(3, 6).map(([x, y]) => [x, y, 5.25]),
-    0.76,
-    glass,
-  );
-  // Recessed glowing aperture. The ring enters the cone and contacts the central lens.
-  turn(body, amber, [
-    [26, 42],
-    [39, 42],
-    [48, 68],
-    [48, 74],
-    [46, 76],
-    [43, 76],
-    [23, 62],
-    [21, 61],
+  // The bail pivots on the two side bosses. Its oval section catches a narrow highlight.
+  const arc = (lo, hi, r, m) =>
+    surface(body, m, 112, 14, (u, v) => {
+      const t = lo + (hi - lo) * u,
+        a = 2 * pi * v;
+      return [
+        (63 + 22 * Math.sin(t) + r * Math.cos(a)) * Math.cos(t),
+        (126 + r * Math.cos(a)) * Math.sin(t),
+        r * 0.85 * Math.sin(a),
+      ];
+    });
+  arc(0, pi, 2.9, copper);
+  arc(1.14, pi - 1.14, 4.3, shell);
+  for (const a of [1.125, pi - 1.155]) arc(a, a + 0.03, 4.6, edge);
+  // A deep reflector and floating white-hot optic, with a thin inlaid Corps mark.
+  turn(body, shell, [
+    [0, 34],
+    [35, 34],
+    [35, 42],
+    [37, 49],
+    [43, 61],
+    [49, 71],
+    [51, 75],
+    [51, 78],
+    [49, 80],
+    [47, 80],
+    [44, 78],
+    [35, 63],
+    [0, 60],
   ]);
-  hoop(body, dark, 47, 1.96, 70);
-  hoop(body, gold, 45.2, 0.9, 76);
-  hoop(body, glass, 38.5, 1.42, 72);
-  disc(body, dark, 25, 55, 7);
-  disc(body, glass, 22, 61, 2);
-  disc(body, light, 17, 62, 1.6);
-  const seal = new T.Group();
-  body.add(seal);
-  seal.scale.setScalar(1.44);
-  seal.position.z = 43.3;
-  insignia(seal, glass, dark, light);
-  for (let i = 0; i < 36; i++) {
-    const a = (tau * i) / 36;
-    box(
-      body,
-      i % 3 ? dark : light,
-      41 * Math.cos(a),
-      41 * Math.sin(a),
-      74,
-      2.4,
-      0.84,
-      0.85,
-      0.24,
-    ).rotation.z = a;
+  turn(body, reflector, [
+    [20, 55],
+    [24, 57],
+    [27, 60],
+    [35, 64],
+    [41, 69],
+    [45, 75],
+    [47, 79],
+    [47, 80],
+    [45, 79.6],
+    [41, 75.3],
+    [34, 70.6],
+    [26, 66.9],
+    [22, 65],
+    [20, 64],
+  ]);
+  hoop(body, edge, 49.1, 0.78, 79.94);
+  hoop(body, copper, 22, 1.62, 65);
+  hoop(body, halo, 20.35, 1.08, 65.4);
+  const orb = part(body, new T.SphereGeometry(20.2, 80, 40), iris, 0, 0, 63.8);
+  orb.scale.z = 0.22;
+  // Keep the face curved all the way to the edges of the engraving.
+  const mark = (x, y) => [
+    x,
+    y,
+    63.96 + 4.444 * Math.sqrt(Math.max(0, 1 - (x * x + y * y) / 408.04)),
+  ];
+  const enamel = material('Inlaid amber', 0xfc7407, 0.45, 0.27, 0xa63a00);
+  for (const r of [6, 14.7])
+    surface(body, enamel, 100, 4, (a, b) =>
+      mark((r + 2 * b - 1) * Math.cos(tau * a), (r + 2 * b - 1) * Math.sin(tau * a)),
+    );
+  for (const s of [-1, 1]) {
+    for (const d of [-1, 1])
+      surface(body, enamel, 14, 3, (u, v) =>
+        mark(s * (4.4 + 6 * u + v - 0.5), d * (4.4 + 6 * u - v + 0.5)),
+      );
+    surface(body, enamel, 24, 3, (u, v) => mark(s * (7.4 * u + 1.6 * v - 0.8), 0.4 + 12.4 * u));
   }
   return root;
 }

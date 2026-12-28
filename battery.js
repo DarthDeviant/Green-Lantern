@@ -78,7 +78,8 @@ export class Battery {
     // Three independent bearers share the reserve and the lantern library.
     this.slots = ['will', 'will', 'will'];
     this.cleansed = this.slots.map(() => false);
-    this.excess = 0;
+    // The overcharge streak belongs to this live reserve, like the charge itself.
+    this.streak = 0;
     this.unlocked = new Set(['will']);
     try {
       const saved = JSON.parse(localStorage.getItem('lantern-corps-v1'));
@@ -88,7 +89,6 @@ export class Battery {
       this.cleansed = this.slots.map(
         (_, i) => saved?.cleansed?.[i] === true || (!saved?.cleansed && this.unlocked.has('hope')),
       );
-      if (Number.isInteger(saved?.excess)) this.excess = Math.min(3, Math.max(0, saved.excess));
       this.slots = this.slots.map((_, i) =>
         this.unlocked.has(saved?.slots?.[i]) ? saved.slots[i] : 'will',
       );
@@ -124,7 +124,8 @@ export class Battery {
       this.count = count;
       this.fraction = fraction;
       sound.chargeProgress(fraction);
-      this.left = this.base + (100 - this.base) * fraction;
+      // Only a completed top-up can push the needle above full.
+      this.left = this.base + Math.max(0, 100 - this.base) * fraction;
       if (fraction === 1) {
         this.count = 0;
         this.locked = false;
@@ -154,14 +155,7 @@ export class Battery {
           this.cycles++;
           this.save();
         }
-        let found = false;
-        if (!changed && this.base === 100 && !this.unlocked.has('avarice')) {
-          if (++this.excess >= 3) {
-            this.unlocked.add('avarice');
-            found = true;
-          }
-          this.save();
-        }
+        const found = this.completeCharge(changed);
         sound.recharged();
         this.station.finish();
         onFull(changed, healed, found);
@@ -172,13 +166,34 @@ export class Battery {
     this.oath.setVersion(this.altered);
     this.paint();
   }
+  completeCharge(changed) {
+    if (changed || this.unlocked.has('avarice')) {
+      this.streak = 0;
+      if (changed) this.left = 100;
+      return false;
+    }
+    this.streak++;
+    this.left = 100 + Math.max(0, this.streak - 3);
+    if (this.left < 105) return false;
+    this.unlocked.add('avarice');
+    this.streak = 0;
+    this.save();
+    return true;
+  }
+  breakStreak() {
+    if (!this.streak) return;
+    this.streak = 0;
+    this.left = Math.min(100, this.left);
+    this.base = Math.min(100, this.base);
+    this.station?.resetStreak();
+    this.paint();
+  }
   save() {
     try {
       localStorage.setItem(
         'lantern-corps-v1',
         JSON.stringify({
           slots: this.slots,
-          excess: this.excess,
           cleansed: this.cleansed,
           unlocked: [...this.unlocked],
         }),
@@ -312,12 +327,13 @@ export class Battery {
   }
   select(id) {
     if (this.id === id) return;
+    this.breakStreak();
     this.save();
     this.id = id;
     this.choose(id === 1 && this.path === 'pledge' && !this.converted ? 'fear' : this.current);
   }
   paint() {
-    const n = this.left === 100 ? 100 : Math.min(99, Math.ceil(this.left));
+    const n = this.left >= 100 ? Math.ceil(this.left) : Math.min(99, Math.ceil(this.left));
     if (this.shown === n) return;
     this.shown = n;
     document.querySelector('#dock-meter').textContent = n + '%';
@@ -326,7 +342,8 @@ export class Battery {
       ? 'Finish charging'
       : 'Ring charge depleted';
     document.querySelector('output').textContent = n + '%';
-    document.querySelector('#bar div').style.width = n + '%';
+    document.querySelector('#bar div').style.width = Math.min(n, 100) + '%';
+    document.body.classList.toggle('overcharged', n > 100);
     document.querySelector('#stage-charge').textContent = n + '%';
 
     document.body.classList.toggle('depleted', this.locked);
@@ -334,7 +351,8 @@ export class Battery {
   }
   use(i, ms) {
     if (this.locked || this.docked || ms <= 0) return;
-    if (this.left === 100) this.oath.label.textContent = 'Connect the ring, then speak the oath.';
+    this.breakStreak();
+    if (this.left >= 100) this.oath.label.textContent = 'Connect the ring, then speak the oath.';
     if (this.count) {
       this.count = 0;
       this.oath.highlight(0, false);
@@ -385,6 +403,7 @@ export class Battery {
     this.animation = requestAnimationFrame(advance);
   }
   disconnect() {
+    if (this.docked) this.breakStreak();
     sound.stopCharging();
     cancelAnimationFrame(this.animation);
     this.manual = false;

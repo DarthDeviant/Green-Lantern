@@ -23,13 +23,19 @@ On first launch the browser asks for camera and microphone access together. The 
 
 Say a construct name, “car”, “jets”, “next”, “release”, “surprise me” or “charge”. The 2011 vehicles launch on release. Camera mode uses a local silhouette to add colored light to the wearer.
 
-### Dual wield and Ring AI
+### Aiming and voice controls
 
-Select **Dual wield** below the construct cards. Pick another bearer and their construct. Show your primary hand first, then your second hand. Close each fist independently. Both rings draw from one reserve. In demo, use a second touch, Shift-drag or hold Space. Free-hand grabbing and fitting tools require single-ring mode. The second ring projects the selected shape. Special tool interactions such as voice amplification stay on the primary hand.
+Point your knuckles, then open your fist. You can also point with your index finger as you release. The car, jets, throwing star, cobra, fire tornado, buzz saw and Peace Dove follow that direction. In demo mode drag and release, or use a voice command such as “aim left” before “release”. Reduced motion fades the projection in place.
 
-Say “dual wield”, “switch second ring”, “second construct three”, “hold second”, “release second”, “release both” or “single ring”. Say “release” for the primary hand. Swipe and release the buzz saw or throwing star to send it spinning. Open your fist to launch a cobra, fire tornado or Peace Dove. Reduced motion fades the projection in place.
+Ask “system status”, “which construct”, “list lanterns”, “time remaining” or “what should I do” by voice. Answers use local ring state and appear as captions, with a local English voice when available.
 
-**Ring AI** answers “system status”, “which construct”, “list lanterns”, “time remaining” and “what should I do” from local ring state. Run time assumes continuous use of both selected constructs when paired. Replies have captions and use a local English voice when available.
+### FaceTime and video calls on a Mac
+
+1. Open **Settings → Video call filter → Open camera output** and allow the browser to use your physical camera. The separate **Lantern Camera Output** window sends a 1280 × 720 unmirrored view with only the video and effects.
+2. In [OBS Studio](https://obsproject.com/download), add **macOS Screen Capture**, select **Window Capture** and choose **Lantern Camera Output**. Crop any title bar and fit the source to the canvas.
+3. Start **Virtual Camera** in OBS. Allow the camera extension in macOS if prompted. Choose **OBS Virtual Camera** in FaceTime’s **Video** menu or your calling app’s camera settings. Select your usual microphone for audio.
+
+Keep the controller tab visible and both windows open. Hiding the tab blanks the output. Stop the camera to close the output. Turn off voice commands for private conversations.
 
 ## Ring charge and the oath
 
@@ -55,7 +61,7 @@ The charging station remembers unlocked Corps and each bearer’s last completed
 
 Each bearer’s first Red purification at Blue unlocks direct transfers from Red to other collected lanterns. Blue still purifies Red. Green still purifies Sinestro. Other transfers use the target oath or the temporary transform button. Older saves that already unlocked Blue lack a record of which bearer was purified, so the unlock carries over to all three.
 
-Finish three extra recharges starting at 100% within the current Corps to unlock Orange. Select Orange and recite its oath or choose **Transform without oath**. The count is shared and saved across sessions. After installing the model dependencies, run `node model-source/avarice.js` from the repository root to rebuild the ring and battery.
+Complete three consecutive charges on one ring without switching Corps to enable overcharging. Each additional charge adds 1%, from 101% through 105%. At 105% an orange burst unlocks Orange permanently on this device. Using power, switching rings, interrupting a charge or reloading resets an unfinished streak. Select Orange and recite its oath or choose **Transform without oath**. After installing the model dependencies, run `node model-source/avarice.js` from the repository root to rebuild the ring and battery.
 
 Blue rings cannot be purified. To change Corps, select any other unlocked lantern (including Green) and recite its oath or use **Transform without oath**. A transfer changes only the active bearer and keeps the collection intact. Both Blue ring designs project Peace dove, Healing heart, Guiding star, Lotus bloom, Lighthouse and Tree of life. Say a name or use “construct one” through “construct six”.
 

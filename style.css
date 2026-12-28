@@ -1115,7 +1115,7 @@ video {
 .gardner .item {
   filter: var(--construct-tint, brightness(1.16) saturate(1.12));
 }
-.stage canvas#hardlight, .stage canvas#second-light {
+.stage canvas#hardlight {
   transform-origin: top left;
   pointer-events: none;
   inset: 0 auto auto 0;
@@ -2654,20 +2654,22 @@ body.avarice {background:#100903}
 .avarice .choice[aria-pressed='true']:before {filter:none; background:linear-gradient(110deg,#612908,#241003)}
 #station[data-lamp='avarice'] #charger {background:radial-gradient(ellipse at 70% 49%,#643102,#130901 80%)}
 #station[data-lamp='avarice'] :is(.fallback,.fallback:before) {
-  background:url(assets/avarice-battery.png) no-repeat 78% 50% / auto 97%;
+  background:url(assets/avarice-battery.png?v=33) no-repeat 78% 50% / auto 97%;
 }
 #station[data-lamp='avarice'] #charger.connected .fallback {background-image:none}
 #station[data-lamp='avarice'] #charger.connected .fallback:before {background-position:center; filter:drop-shadow(0 0 1.2rem #ff6500)}
 #station[data-lamp='avarice'] :is(.bloom,#lens-light) {filter:hue-rotate(-117deg)}
 #station[data-lamp='avarice'] #charger:before {background:radial-gradient(ellipse at 65% 50%,#ff91175e,transparent 59%)}
-.pair-bar, .ring-panel>div { display:flex; gap:8px; margin:12px 0; }
-.pair-bar button, .ring-panel button {
-  flex:1; gap:7px; min-height:37px; border:1px solid var(--line); border-radius:6px;
-  color:inherit; background:#ffffff05; font-size:13px; font-weight:600;
+
+#call-filter span { font-size:12px; color:#c2d5c7 }
+.call-steps { font: 14px/1.6 Manrope,sans-serif; padding-left:1.3rem }
+.call-steps li { padding:0 0 10px 5px }
+.call-steps li::marker, .call-steps a { color:var(--accent) }
+#open-output { width:100%; justify-content:center }
+.stage.broadcasting:not(.expanded):not(:fullscreen) {
+  width:100%; height:auto; aspect-ratio:16/9; align-self:center; border:0;
 }
-.pair-bar svg { width:18px; height:18px; stroke:var(--accent); fill:none; stroke-width:1.6 }
-.pair-bar button:is(:hover,[aria-expanded=true]), .ring-panel button:hover { border-color:var(--accent); color:var(--accent) }
-.ring-panel { margin:10px 0; font-size:13px }
-.ring-panel label { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:7px 0 }
-.ring-panel select { color:inherit; background:#101618; width:61%; border:1px solid var(--line); padding:7px; border-radius:5px; font:inherit }
-.ring-panel p { font-size:13px; line-height:1.5; color:#cedbd9; margin:9px 0 14px }
+body:has(.broadcasting) #expand {display:none}
+body.overcharged :is(#dock-meter,#stage-charge,output) {color:#ffb458;text-shadow:0 0 12px #ff601e}
+body.overcharged #bar div {background:#ff8c26;filter:none}
+body.overcharged #charger {box-shadow:0 0 28px #ff781633; border-color:#ff9d4c}

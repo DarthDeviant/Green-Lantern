@@ -130,8 +130,14 @@ export class Station {
     const r = this.slider.getBoundingClientRect();
     return (e.clientX - r.left) / r.width;
   }
+  resetStreak() {
+    if (this.connectedAt) return;
+    this.quick.querySelector('span').textContent = 'Charge ring';
+    this.tip.textContent = 'Slide the ring right to connect';
+  }
   select(id, model) {
     this.battery.select(id);
+    if (!this.battery.streak) this.resetStreak();
     // The socket is chosen separately from the ring that slides into it.
     const modelId = this.battery.modelId;
     this.id = id = this.battery.lampId;
@@ -162,7 +168,7 @@ export class Station {
         'guy-hero.webp',
         'legacy-hero.webp?v=16',
         'fear-idle.png?v=31',
-        'rage-idle.webp?v=31', 'hope-idle.png?v=31', 'hope2011-idle.png?v=31', 'fear2011-idle.png?v=31', 'avarice-idle.png?v=32',
+        'rage-idle.webp?v=31', 'hope-idle.png?v=33', 'hope2011-idle.png?v=31', 'fear2011-idle.png?v=31', 'avarice-idle.png?v=32',
       ][modelId];
     this.side =
       './assets/' +
@@ -171,7 +177,7 @@ export class Station {
         'guy-side.webp',
         'legacy-side.webp?v=16',
         'fear-side.png?v=31',
-        'rage-side.webp?v=31', 'hope-side.png?v=31', 'hope2011-side.png?v=31', 'fear2011-side.png?v=31', 'avarice-side.png?v=32',
+        'rage-side.webp?v=31', 'hope-side.png?v=33', 'hope2011-side.png?v=31', 'fear2011-side.png?v=31', 'avarice-side.png?v=32',
       ][modelId];
     if (!model || !this.render) this.fallback();
     this.refresh();
@@ -191,7 +197,7 @@ export class Station {
     if (this.loaded) return;
     this.loaded = true;
     try {
-      const { makeLantern } = await import('./model-source/lantern.js?v=32');
+      const { makeLantern } = await import('./model-source/lantern.js?v=33');
       this.render = makeLantern(this.canvas);
       this.canvas.onwebglcontextlost = () => {
         this.render = null;
@@ -247,7 +253,6 @@ export class Station {
     const manual = this.battery.manual;
     this.quick.disabled = false;
     this.transform.disabled = false;
-    this.quick.querySelector('span').textContent = 'Charge ring';
     this.returnAt = null;
     if (this.connectedAt) {
       this.battery.disconnect();
@@ -259,8 +264,12 @@ export class Station {
       this.disconnect.hidden = true;
       this.slider.classList.remove('connected');
     }
+    const ready = this.battery.streak >= 3;
+    this.quick.querySelector('span').textContent = ready ? 'Overcharge +1%' : 'Charge ring';
     $('#pledge').hidden = !this.battery.requiresOath;
-    this.tip.textContent = 'Slide the ring right to connect';
+    this.tip.textContent = ready
+      ? 'Overcharge available · ' + this.battery.left + '%'
+      : complete && this.battery.left === 105 ? '105% · Orange lantern unlocked' : 'Slide the ring right to connect';
     this.place(0);
   }
   fallback() {

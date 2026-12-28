@@ -123,14 +123,14 @@ export class Launch {
     this.origin = null;
     this.start = null;
   }
-  capture(index, px, py, side, rotation, sign, yaw, build) {
+  capture(index, px, py, side, rotation, sign, yaw, build, aim) {
     if (!throwable(index) || build < 0.12) return;
     const last = this.origin,
       time = performance.now();
     const dt = last ? Math.max(12, time - last.time) : 0;
     const vx = dt ? last.vx * 0.52 + ((px - last.px) * 0.48) / dt : 0;
     const vy = dt ? last.vy * 0.52 + ((py - last.py) * 0.48) / dt : 0;
-    this.origin = { index, px, py, side, rotation, sign, yaw, build, vx, vy, time };
+    this.origin = { index, px, py, side, rotation, sign, yaw, build, vx, vy, time, aim };
     this.start = null;
   }
   release(now) {
@@ -159,11 +159,41 @@ export class Launch {
     }
     const turnIn = reduced ? 0 : 1 - (1 - clamp(u * 1.7)) ** 3;
     const t = reduced ? 0 : jet ? 1 - (1 - u) ** 2 : u * u;
+    const aim = this.origin.aim;
+    const reach = Math.hypot(w, h) + side * 0.6;
+    // Freeze the last aim before the hand opens. A foreshortened fist
+    // sends the construct toward the lens instead of choosing a random side.
+    const lateral = aim ? 1 - (aim.forward || 0) : 0;
+    const dx = aim ? aim.x * lateral * reach : 0,
+      dy = aim ? aim.y * lateral * reach : 0;
+    const path = (q) => {
+      if (aim) return [dx * q, dy * q];
+      return [
+        (w * 0.69 - px) * q + w * 0.13 * Math.sin(q * 6.28),
+        (0.14 * h - py) * q - h * 0.21 * Math.sin(q * Math.PI),
+      ];
+    };
     let x = px + (w * 0.5 - px) * (jet ? t : turnIn);
     let y = py + ((jet ? 0.16 : 0.49) * h - py) * (jet ? t : turnIn);
     let span = side * (jet ? 1 - 0.975 * t : 1 / (1 - 0.94 * t));
     let turn = rotation * (1 - turnIn);
-    if (!reduced && spin) {
+    if (!reduced && aim) {
+      const q = jet ? u : spin ? u ** 1.36 : dove ? u * 0.84 : u ** 1.95;
+      x = px + dx * q;
+      y = py + dy * q;
+      if (dove) {
+        turn = -0.35 * Math.sin(u * 6.28);
+        span = side * (1 - 0.84 * u);
+      } else if (spin) {
+        turn -= sign * u * 21;
+        span = (side * (1 + 0.38 * Math.sin(u * Math.PI))) / (1 - 0.92 * (1 - lateral) * t);
+      } else if (!jet) {
+        span = side / (1 - (0.94 - 0.76 * lateral) * u ** (cobra ? 3 : 2));
+        if (cobra) y += (span - side) * 0.22;
+        if (cobra || storm)
+          x += side * (cobra ? 0.08 : 0.04) * Math.sin(u * 12) * Math.sin(u * Math.PI);
+      }
+    } else if (!reduced && spin) {
       const { vx, vy } = this.origin;
       const angle =
         Math.hypot(vx, vy) > 0.13 ? Math.atan2(vy, vx) : px < w / 2 ? -0.24 : Math.PI + 0.24;
@@ -194,8 +224,9 @@ export class Launch {
       for (let j = 1; j < 29; j++) {
         const a = u - j * 0.006;
         if (a < 0) break;
-        const tx = px + (0.69 * w - px) * a + w * 0.13 * Math.sin(a * 6.28) - x;
-        const ty = py + (0.14 * h - py) * a - h * 0.21 * Math.sin(a * Math.PI) - y;
+        const [trailX, trailY] = path(aim ? a * 0.84 : a);
+        const tx = px + trailX - x,
+          ty = py + trailY - y;
         const c = Math.cos(turn),
           s = Math.sin(turn);
         shine(

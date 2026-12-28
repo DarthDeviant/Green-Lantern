@@ -1,6 +1,6 @@
 // Side-on power battery. The ring and port share an axis and contact plane.
 import * as T from '../assets/three.js?v=5';
-import { studio } from '../ring.js?v=32';
+import { studio } from '../ring.js?v=33';
 export function makeLantern(canvas) {
   const scene = new T.Scene(),
     rig = new T.Group();
@@ -255,7 +255,7 @@ export function makeLantern(canvas) {
   }
   // Keep the original Hal battery in its own rig. The other ports are
   // measured from the local origin in millimeters, just like the signets.
-  const mounts = [null, { y: -36, z: 58.36 }, { y: -7, z: 67.64 }, { y: -34, z: 72 }, { y: -34, z: 72 }, { y: -34, z: 72 }, { y: -15, z: 65.3 }];
+  const mounts = [null, { y: -36, z: 58.36 }, { y: -7, z: 67.64 }, { y: -34, z: 72 }, { y: -34, z: 72 }, { y: -34, z: 72 }, { y: -15, z: 68.45 }];
   const alternates = new T.Group();
   scene.add(alternates);
   const bounce = new T.PointLight(0x31ff65, 0, 1.8);
@@ -264,7 +264,7 @@ export function makeLantern(canvas) {
   async function load(id) {
     const filename = id === 6 ? 'AvariceBattery' : id === 5 ? 'HopeBattery2011' : id === 4 ? 'HopeBattery' : id === 3 ? 'RedLantern' : id === 1 ? 'DarkLantern' : 'PrismLantern';
     const { scene: body } = await new T.GLTFLoader().loadAsync(
-      new URL('../models/' + filename + '.glb?v=31', import.meta.url).href,
+      new URL('../models/' + filename + '.glb?v=33', import.meta.url).href,
     );
     body.scale.setScalar(16.7);
     const emitters = new Set();

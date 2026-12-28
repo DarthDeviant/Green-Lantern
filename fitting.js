@@ -13,7 +13,9 @@ const lerpPoint = (a, b, k) => ({
 function bent(h, i, palm) {
   const [a, b, c] = [h[i], h[i + 1], h[i + 3]];
   const cosine = clamp(
-    ((b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) + (b.depth - a.depth) * (c.depth - b.depth)) /
+    ((b.x - a.x) * (c.x - b.x) +
+      (b.y - a.y) * (c.y - b.y) +
+      (b.depth - a.depth) * (c.depth - b.depth)) /
       Math.max(0.01, depthLength(a, b) * depthLength(b, c)),
     -1,
     1,
@@ -22,6 +24,22 @@ function bent(h, i, palm) {
     0.72 * clamp((0.87 - cosine) / 1.12) +
     0.28 * clamp(0.47 + ((depthLength(b, h[0]) - depthLength(c, h[0])) * 1.8) / palm)
   );
+}
+// Landmarks are already in mirrored preview pixels. The wrist-to-knuckle
+// axis stays meaningful with curled fingers, even on a stationary fist.
+export function handAim(h) {
+  const extended =
+    length(h[8], h[0]) > 1.35 * length(h[5], h[0]) &&
+    length(h[12], h[0]) < 1.17 * length(h[9], h[0]);
+  const start = extended ? h[5] : h[0];
+  const end = extended ? h[8] : lerpPoint(h[5], h[17], 0.44);
+  const x = end.x - start.x,
+    y = end.y - start.y;
+  const magnitude = Math.hypot(x, y),
+    depth = Math.abs(end.depth - start.depth);
+  if (magnitude < 1 || magnitude < depth * 0.33) return { x: 0, y: 0, forward: 1 };
+  const forward = clamp((depth / Math.max(1, magnitude) - 0.58) / 2.2);
+  return { x: x / magnitude, y: y / magnitude, forward, extended };
 }
 function measure(h, fit, label) {
   const k = fit.finger,
@@ -54,7 +72,8 @@ function measure(h, fit, label) {
   const proj = acrossX * Math.cos(wrist) + acrossY * Math.sin(wrist);
   const knuckleAngle = Math.atan2(acrossY, acrossX);
   const perp =
-    wrist + Math.atan2(Math.sin(2 * (knuckleAngle - wrist)), Math.cos(2 * (knuckleAngle - wrist))) / 2;
+    wrist +
+    Math.atan2(Math.sin(2 * (knuckleAngle - wrist)), Math.cos(2 * (knuckleAngle - wrist))) / 2;
   const reference = mix(wrist, perp, clamp(Math.abs(proj) / palm) * curl);
   const trust = clamp((length(base, joint) / palm - 0.08) / 0.24);
   const angle = reference + clamp(wrap(axis - reference), -1.31, 1.31) * trust;
@@ -70,6 +89,7 @@ function measure(h, fit, label) {
   const face = (sign * proj) / Math.max(1, Math.hypot(acrossX, acrossY, acrossZ));
   const turn = Math.atan2(sign * acrossZ, sign * proj);
   return {
+    aim: handAim(h),
     x: center.x,
     y: center.y,
     size: palm,
@@ -108,7 +128,7 @@ export class HandFit {
         }));
         const label = data.handedness[i]?.[0];
         return {
-          points, index:i,
+          points,
           center: lerpPoint(points[0], points[9], 0.75),
           label: label?.categoryName,
           confidence: label?.score ?? 0,
@@ -142,7 +162,7 @@ export class HandFit {
           this.pose = null;
           this.closing = null;
         }
-        return { pose: this.pose, otherIndex:hands[0].index, other: hands[0].points, otherLabel: hands[0].label };
+        return { pose: this.pose, other: hands[0].points, otherLabel: hands[0].label };
       }
       if (dt < 160) {
         this.vx = 0.5 * this.vx + (0.5 * (hands[0].center.x - center.x)) / Math.max(dt, 12);
@@ -185,6 +205,13 @@ export class HandFit {
         const quiet = key === 'angle' ? 0.042 : 0.069;
         m[key] = old[key] + delta * gain(Math.abs(delta), quiet, 29, 128);
       }
+      if (!m.aim.extended && !m.aim.forward && old.aim && dt < 120) {
+        const k = 1 - Math.exp(-dt / 54);
+        const x = mix(old.aim.x, m.aim.x, k),
+          y = mix(old.aim.y, m.aim.y, k);
+        const norm = Math.hypot(x, y);
+        if (norm > 0.1) m.aim = { x: x / norm, y: y / norm, forward: 0 };
+      }
       m.face = mix(old.face, m.face, 1 - Math.exp(-dt / 108));
       m.closed = m.closed || (old.closed && !m.open);
     }
@@ -203,7 +230,7 @@ export class HandFit {
       m.closed = time - this.closing >= 48;
     }
     this.pose = m;
-    return { pose: m, ring: hand.points, otherIndex:hands[1]?.index, other: hands[1]?.points, otherLabel: hands[1]?.label };
+    return { pose: m, ring: hand.points, other: hands[1]?.points, otherLabel: hands[1]?.label };
   }
 }
 

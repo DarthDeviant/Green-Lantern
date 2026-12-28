@@ -27,30 +27,30 @@ function glyph(root,m,r,z,h,royal=false){
     }
     return;
   }
-  arc(.445,.564,0,360);
+  // Heavy gold rails with mitred joints and a polished return at the end of each arc.
+  arc(.429,.57,0,360);
   for(const a of [0,180]){
-    arc(.862,1,a-55,a+55);
-    arc(.728,.88,a+(a?46:-55),a+(a?55:-46));
-    arc(.532,.88,a+(a?-52:42),a+(a?-42:52));
-    arc(.54,.89,a+84,a+96);
-    arc(.863,1,a+69,a+111);
-
+    arc(.846,1,a-54,a+54);
+    arc(.681,.854,a+(a?41:-54),a+(a?54:-41));
+    arc(.546,.854,a+(a?-54:41),a+(a?-41:54));
+    arc(.548,.875,a+84,a+96);
+    arc(.846,1,a+69,a+111);
   }
 }
 function blueRing(legacy){
   const root=new T.Group();
   root.name=legacy?'2011 • Tidal blue':'Hope • sapphire mosaic';
-  const silver=material('Hammered silver',legacy?0xbcb8ac:0xcccac6,.95,.265);
+  const silver=material('Hammered silver',legacy?0xbcb8ac:0xeee9dd,.94,.214);
   const inner=material('Polished sleeve',0xb0bbc8,.96,.16);
-  const midnight=material('Deep blue setting',legacy?0x102f42:0x184464,.48,.24,0x010c1d);
-  const enamel=material('Malachite enamel',legacy?0x1a526c:0x238bba,.38,.21,legacy?0x00131d:0x032840);
-  const crest=legacy?material('Glacier relief',0x326682,.39,.19,0x02121c):material('Warm gold',0xefbd65,.89,.24,0x3f2608);
-  const lens=material('Emerald lens',legacy?0x0889bc:0x46c7f3,.36,.115,legacy?0x00415a:0x0d6688);
+  const midnight=material('Deep blue setting',legacy?0x102f42:0x032450,.48,.24,0x010c1d);
+  const enamel=material('Malachite enamel',legacy?0x1a526c:0x0657ad,.38,.21,legacy?0x00131d:0x01133a);
+  const crest=legacy?material('Glacier relief',0x326682,.39,.19,0x02121c):material('Warm gold',0xe4ac59,.94,.21,0x391604);
+  const lens=material('Emerald lens',legacy?0x0889bc:0x2fbffa,.36,.115,legacy?0x00415a:0x074974);
   const band=(t,q,d=0)=>{
     const k=.5+.5*Math.cos(t);
-    const hammered=legacy ? 0 : .031*Math.sin(37*t+3*q)*Math.cos(14*q-4*t)+.023*Math.sin(79*t-16*q);
+    const hammered=legacy ? 0 : .008*Math.sin(27*t+3*q)*Math.cos(9*q-4*t);
     const r=11.62+1.66*k*k-.28*q*q+d+hammered;
-    const half=4.65+(legacy?4.85:5.54)*Math.pow(k,1.48);
+    const half=legacy ? 4.65+4.85*k**1.48 : 4.55+5.55*k**.9;
     return [r*Math.sin(t),q*half,r*Math.cos(t)];
   };
   surface(root,silver,192,32,(a,b)=>band((2*a-1)*pi,2*b-1));
@@ -64,7 +64,7 @@ function blueRing(legacy){
       return [r*Math.sin(t),y+s*.19*Math.sin(v*pi),r*Math.cos(t)];
     });
     const side=(u,v,d,w=0)=>band(s*(.395+u*(1.29-.065*v**6)),v*(.675-.075*u+w),d);
-    surface(root,legacy?midnight:crest,48,12,(u,v)=>side(u,v*2-1,.115,.08));
+    if(legacy)surface(root,midnight,48,12,(u,v)=>side(u,v*2-1,.115,.08));
     if(legacy){
       surface(root,enamel,50,12,(u,v)=>side(u,v*2-1,.2,.05));
       for(let j=0;j<5;j++)surface(root,silver,42,8,(u,v)=>
@@ -74,9 +74,17 @@ function blueRing(legacy){
         return [r*Math.cos(theta),r*Math.sin(theta),13.83+.17*Math.sin(pi*v)-j*.46];
       });
     }else{
-      surface(root,enamel,52,14,(u,v)=>side(u,v*2-1,.175,.008));
-      gems(22,13,(u,v,d)=>side(u,v*2-1,.224+d));
-      for(const a of [-1,1])surface(root,crest,48,4,(u,v)=>side(u,a*(1.05+.07*v),.24+.08*Math.sin(pi*v)));
+      // Follow the shoulders continuously to the circular bezel.
+      const inlay=(u,v,d)=>{
+        const w=.61+.113*Math.sin(pi*u);
+        const t=.42+1.37*u;
+        const [x,y,z]=band(s*t,v*w,d);
+        return [x,y,z+Math.max(0,1-u*2.5)**2*2.02];
+      };
+      surface(root,midnight,68,12,(u,v)=>inlay(u,2.2*v-1.1,.125));
+      surface(root,enamel,68,12,(u,v)=>inlay(u,2*v-1,.19));
+      gems(15,8,(u,v,d)=>inlay(u,2*v-1,.22+d));
+      for(const a of [-1,1])surface(root,silver,68,8,(u,v)=>inlay(u,a*(1.06+.1*v),.14+.13*Math.sin(pi*v)));
     }
   }
   // Cut each tiny sapphire with four planes and a slightly raised table.
@@ -89,7 +97,7 @@ function blueRing(legacy){
       for(let k=0;k<3;k++)colors.push(Math.min(1,v*.86),Math.min(1,v),Math.min(1,.45+v*.63));
     }
     for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-      const val=.25+.72*random();
+      const val=.18+.93*random();
       const pt=(x,y,d)=>p((i+x)/nx,(j+y)/ny,d);
       // Irregular shared edges avoid a tiled, opaque appearance.
       const jitter=(a,b)=>Math.sin(a*35.41+b*91.37)*.235;
@@ -98,8 +106,8 @@ function blueRing(legacy){
         return [x+(a>0&&a<nx?jitter(a,b):0),y+(b>0&&b<ny?jitter(b,a+34):0)];
       });
       const ring=corners.map(([x,y])=>pt(x,y,0));
-      const height=.049+.086*random();
-      const table=corners.map(([x,y])=>pt(.32+x*.36,.32+y*.36,height));
+      const height=.058+.148*random();
+      const table=corners.map(([x,y])=>pt(.18+x*.64,.18+y*.64,height));
       for(let k=0;k<4;k++){
         const n=(k+1)%4,v=val*(.51+random()*.76);
         tri(ring[k],ring[n],table[n],v);
@@ -110,7 +118,7 @@ function blueRing(legacy){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
-    const gem=material('Sky sapphire crystal',0x63dcff,.09,.104,0x0a3246);gem.vertexColors=true;gem.transparent=true;gem.opacity=.62;gem.depthWrite=false;
+    const gem=material('Sky sapphire crystal',0x34c8ff,.16,.11,0x001138);gem.vertexColors=true;gem.transparent=true;gem.opacity=.75;gem.depthWrite=false;
     part(root,g,gem);
   }
   if(legacy){
@@ -124,16 +132,17 @@ function blueRing(legacy){
     const orb=part(root,new T.SphereGeometry(3.91,48,28),lens,0,0,14.57);
     orb.scale.z=.486;
   }else{
-    turn(root,crest,[[0,10.44],[8.05,9.04],[9.76,11.65],[10.08,13.14],[10.14,13.64],[9.96,13.9],[9.72,13.94],[9.57,13.74],[0,13.74]]);
-    for(const s of [-1,1])surface(root,crest,64,6,(u,v)=>{
+    turn(root,silver,[[0,9.88],[7.54,8.38],[9.92,10.22],[10.24,12.72],[10.14,13.64],[9.96,13.9],[9.72,13.94],[9.57,13.74],[0,13.74]]);
+    for(const s of [-1,1])surface(root,silver,64,6,(u,v)=>{
       const t=(.172+.656*u)*pi,r=9.73+.45*v;
       return [r*Math.cos(t),s*r*Math.sin(t),13.95+.13*Math.sin(pi*v)];
     });
     turn(root,midnight,[[0,13.63],[9.79,13.63],[9.75,13.95],[0,13.95]]);
     turn(root,enamel,[[0,13.91],[9.6,13.91],[9.52,14.02],[0,14.02]]);
-    gems(64,8,(u,v,d)=>[(3.87+5.7*v)*Math.cos(2*pi*u),(3.87+5.7*v)*Math.sin(2*pi*u),14.04+d]);
-    glyph(root,crest,8.84,14.035,.643);
-    part(root,new T.TorusGeometry(9.68,.161,10,112),crest,0,0,13.99);
+    gems(48,5,(u,v,d)=>[(3.87+5.7*v)*Math.cos(2*pi*u),(3.87+5.7*v)*Math.sin(2*pi*u),14.04+d]);
+    glyph(root,midnight,9.16,14.01,.31);
+    glyph(root,crest,9.04,14.246,.51);
+    part(root,new T.TorusGeometry(9.82,.181,10,112),silver,0,0,13.99);
     part(root,new T.TorusGeometry(3.84,.089,10,96),crest,0,0,14.56);
     const optic=fresnel(3.78,14.05,14.69,10);
     lens.vertexColors=true;

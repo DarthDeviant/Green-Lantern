@@ -123,7 +123,7 @@ export async function initRing(id = 0) {
     legacy = id === 2;
   const loading = new T.GLTFLoader().loadAsync(
     new URL(
-      orange ? './assets/Avarice.glb?v=32' : blue ? (id === 6 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=31') : red
+      orange ? './assets/Avarice.glb?v=32' : blue ? (id === 6 ? './assets/Hope2011.glb?v=31' : './assets/Hope.glb?v=33') : red
         ? './assets/Rage.glb?v=31'
         : fear
           ? (id === 7 ? './assets/Sinestro2011.glb?v=31' : './assets/Sinestro.glb?v=31')
@@ -241,7 +241,8 @@ export async function initRing(id = 0) {
     if (legacy) lens.emissive.setRGB(0.18, 0.44 + power * 2, 0.3 + power * 0.55);
     if (blue) {
       lens.emissive.setRGB(.036 + power * .1, .24 + power * .64, .46 + power * 1.08);
-      enamel.emissive.setRGB(.007, .071 + power * .19, .135 + power * .29);
+      if(id===5) enamel.emissive.setRGB(.001,.031+power*.2,.155+power*.49);
+      else enamel.emissive.setRGB(.007, .071 + power * .19, .135 + power * .29);
     }
     if (orange) {
       lens.emissive.setRGB(.79+power*1.6,.22+power*.47,.003);

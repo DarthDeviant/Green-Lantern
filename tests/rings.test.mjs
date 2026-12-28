@@ -115,16 +115,15 @@ test('Orange uses its own ring, dock, oath, and six paid constructs', () => {
 });
 
 import { Launch, throwable } from '../effects.js';
-import { commandName } from '../commands.js';
+import { handAim } from '../fitting.js';
+import { commandName, voiceGroups } from '../commands.js';
 import { follow } from '../oath.js';
-test('Launch capture, motion and cleanup are independent for each hand', () => {
+test('Launch animations finish and clear their captured pose', () => {
   const ctx = new Proxy(
     { createRadialGradient: () => ({ addColorStop() {} }) },
     { get: (o, k) => o[k] ?? (() => {}) },
   );
   const fx = { canvas: { width: 320, height: 320, style: {} }, render() {} };
-  const other = new Launch();
-  other.capture(20, 100, 100, 220, 0, 1, 0, 1);
   for (const index of [20, 23, 25, 28, 30]) {
     const launch = new Launch();
     launch.capture(index, 100, 100, 220, 0, 1, 0, 1);
@@ -135,13 +134,12 @@ test('Launch capture, motion and cleanup are independent for each hand', () => {
     if (index === 30) assert.ok(scale < 220 / 320);
     for (let t = 811; t < 3000; t += 90) launch.draw(ctx, t, 640, 480, fx, [], false);
     assert.equal(launch.origin, null);
-    assert.equal(other.origin.index, 20);
   }
   assert.equal(throwable(24), false);
 });
-test('Voice commands distinguish the second hand and repeated Orange oath words', () => {
-  assert.equal(commandName('ring two rings'), 'dual wield');
-  assert.equal(commandName('ring throw second'), 'release second');
+test('Voice commands include camera output and repeated Orange oath words', () => {
+  assert.equal(commandName('ring video calls'), 'video call filter');
+  assert.doesNotMatch(JSON.stringify(voiceGroups), /dual wield|release second|second ring/i);
   assert.equal(commandName('report power levels'), 'charge');
   assert.equal(commandName('ring orange battery'), 'orange lantern');
   const words = 'whats mine is mine and mine and mine and mine and mine and mine not yours'.split(
@@ -149,4 +147,73 @@ test('Voice commands distinguish the second hand and repeated Orange oath words'
   );
   assert.equal(follow(0, "what's mine is mine and mine and mine", words), 8);
   assert.equal(follow(8, 'and mine and mine and mine not yours', words), words.length);
+});
+
+function freshBattery() {
+  const b = ring('will', 0, ['will']);
+  return Object.assign(b, { left: 100, base: 100, streak: 0, paint() {}, save() {} });
+}
+
+test('Three charges prime overcharging, then five single steps unlock Orange once', () => {
+  const b = freshBattery();
+  for (const level of [100, 100, 100, 101, 102, 103, 104, 105]) {
+    assert.equal(b.completeCharge(false), level === 105);
+    assert.equal(b.left, level);
+    assert.equal(b.unlocked.has('avarice'), level === 105);
+  }
+  assert.equal(b.completeCharge(false), false);
+  assert.equal(b.left, 105);
+  assert.ok(b.choose('avarice'));
+});
+
+test('Changing rings, transferring, using power and interrupting a charge reset the streak', () => {
+  for (const interrupt of [
+    (b) => b.select(1),
+    (b) => b.completeCharge(true),
+    (b) => b.use(0, 200),
+    (b) => b.breakStreak(),
+  ]) {
+    const b = freshBattery();
+    for (let i = 0; i < 7; i++) b.completeCharge(false);
+    interrupt(b);
+    assert.equal(b.streak, 0);
+    assert.ok(b.left <= 100);
+    assert.equal(b.completeCharge(false), false);
+    assert.equal(b.left, 100);
+    assert.equal(b.unlocked.has('avarice'), false);
+  }
+});
+
+test('Fist direction, index extension and foreshortening determine aim', () => {
+  const h = Array.from({ length: 21 }, () => ({ x: 0, y: 0, depth: 0 }));
+  h[5].x = h[17].x = h[9].x = -60;
+  assert.equal(handAim(h).x, -1);
+  h[8] = { x: -60, y: -90, depth: 0 };
+  assert.equal(handAim(h).y, -1);
+  h[8].depth = -400;
+  assert.equal(handAim(h).forward, 1);
+});
+
+test('All throwables follow the pointing direction even when the hand moves the other way', () => {
+  const gradient = () => ({ addColorStop() {} });
+  const ctx = new Proxy(
+    { createRadialGradient: gradient, createLinearGradient: gradient },
+    { get: (o, k) => o[k] ?? (() => {}) },
+  );
+  const fx = { canvas: { width: 320, height: 320, style: {} }, render() {} };
+  for (const index of [12, 17, 20, 23, 25, 28, 30]) {
+    for (const sign of [-1, 1]) {
+      const l = new Launch();
+      const aim = { x: 0.6 * sign, y: -0.8 * sign, forward: 0 };
+      l.capture(index, 320 + 40 * aim.x, 240 + 40 * aim.y, 160, 0, sign, 0, 1, aim);
+      l.capture(index, 320, 240, 160, 0, sign, 0, 1, aim);
+      assert.ok(l.release(1));
+      for (let t = 1; t <= 451; t += 90) l.draw(ctx, t, 640, 480, fx, [], false);
+      const [, x, y] = fx.canvas.style.transform.match(/translate\(([-.\d]+)px,([-.\d]+)px\)/);
+      assert.ok(
+        (x - 320) * aim.x > 0 && (y - 240) * aim.y > 0,
+        'trajectory for construct ' + index,
+      );
+    }
+  }
 });
